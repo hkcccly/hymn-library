@@ -769,7 +769,7 @@
     .setlist-drawer {
       width: 100%;
       max-width: 430px;
-      height: 100dvh;
+      height: 100%;
       background: #ffffff;
       border-left: 1px solid var(--border-subtle);
       box-shadow: -12px 0 32px rgba(0, 0, 0, 0.12);
@@ -785,6 +785,7 @@
       align-items: center;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     .open-all-sheets-btn {
@@ -802,10 +803,12 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
+      flex-shrink: 0;
     }
 
     .setlist-items {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       display: flex;
@@ -821,6 +824,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .setlist-item-info {
@@ -849,6 +853,7 @@
       gap: 8px;
       padding-top: 10px;
       border-top: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     .btn-pink-full, .btn-light-full {
@@ -981,6 +986,12 @@
       pointer-events: auto;
     }
 
+    .pdf-modal-overlay.stage-fullscreen .pdf-toolbar,
+    .pdf-modal-overlay.stage-fullscreen .setlist-viewer-bar,
+    .pdf-modal-overlay.stage-fullscreen .mobile-bottom-page-bar {
+      background: rgba(255, 255, 255, 0.98);
+    }
+
     .pdf-toolbar {
       display: flex;
       justify-content: space-between;
@@ -991,6 +1002,7 @@
       border-bottom: 1px solid var(--border-subtle);
       gap: 8px;
       flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .pdf-title-area {
@@ -1030,6 +1042,7 @@
       padding: 8px 12px;
       background: #ffffff;
       border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     .setlist-viewer-bar.active {
@@ -1106,6 +1119,7 @@
     .pdf-stage-body {
       position: relative;
       flex: 1;
+      min-height: 0;
       display: flex;
       overflow: hidden;
     }
@@ -1168,6 +1182,7 @@
       padding: 8px 14px calc(8px + var(--safe-bottom));
       background: rgba(255, 255, 255, 0.96);
       border-top: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
 
     @media (min-width: 768px) {
@@ -1531,9 +1546,13 @@
     let currentScale = 1.5;
     let isRenderingPage = false;
     let pendingPageNum = null;
+    let viewerSessionId = 0;
     let wakeLockSentinel = null;
+
     let touchStartX = 0;
     let touchStartY = 0;
+    let touchStartTime = 0;
+    let isMultiTouch = false;
 
     const escapeHtml = str => str ? String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])) : '';
     const escapeAttr = str => str ? String(str).replace(/'/g, '&#39;').replace(/"/g, '&quot;') : '';
@@ -2099,6 +2118,7 @@
     }
 
     async function loadPdfInViewer(url, title) {
+      const sessionId = ++viewerSessionId;
       const banner = document.getElementById('pdfStatusBanner');
       const canvas = document.getElementById('pdfCanvas');
       const fallback = document.getElementById('pdfFallbackBox');
@@ -2109,12 +2129,15 @@
       currentScale = window.innerWidth < 768 ? 1.35 : 1.65;
       pdfDoc = null;
       pageNum = 1;
+      isRenderingPage = false;
+      pendingPageNum = null;
       fallback.style.display = 'none';
       canvas.style.display = 'none';
       banner.style.display = 'block';
       banner.innerText = '正在載入樂譜...';
 
       await enableScreenWakeLock();
+      if (sessionId !== viewerSessionId) return;
 
       try {
         let loadedDoc = null;
@@ -2127,11 +2150,13 @@
           loadedDoc = await pdfjsLib.getDocument({ data: buf }).promise;
         }
 
+        if (sessionId !== viewerSessionId) return;
         pdfDoc = loadedDoc;
         banner.style.display = 'none';
         canvas.style.display = 'block';
-        await renderPdfPage(pageNum);
+        await renderPdfPage(pageNum, sessionId);
       } catch {
+        if (sessionId !== viewerSessionId) return;
         banner.style.display = 'none';
         canvas.style.display = 'none';
         fallback.style.display = 'block';
@@ -2139,12 +2164,13 @@
       }
     }
 
-    async function renderPdfPage(num) {
-      if (!pdfDoc) return;
+    async function renderPdfPage(num, sessionId = viewerSessionId) {
+      if (!pdfDoc || sessionId !== viewerSessionId) return;
       if (isRenderingPage) { pendingPageNum = num; return; }
       isRenderingPage = true;
       try {
         const page = await pdfDoc.getPage(num);
+        if (sessionId !== viewerSessionId || !pdfDoc) return;
         const canvas = document.getElementById('pdfCanvas');
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const viewport = page.getViewport({ scale: currentScale * dpr });
@@ -2152,26 +2178,34 @@
         canvas.width = viewport.width;
         canvas.style.width = `${Math.round(viewport.width / dpr)}px`;
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        if (sessionId !== viewerSessionId) return;
         document.getElementById('pageNumDisplay').innerText = `${num} / ${pdfDoc.numPages}`;
         document.getElementById('pdfSwipeContainer').scrollTop = 0;
       } finally {
         isRenderingPage = false;
-        if (pendingPageNum !== null && pendingPageNum !== num) {
-          const next = pendingPageNum; pendingPageNum = null; renderPdfPage(next);
-        } else pendingPageNum = null;
+        if (sessionId === viewerSessionId && pendingPageNum !== null && pendingPageNum !== num) {
+          const next = pendingPageNum;
+          pendingPageNum = null;
+          renderPdfPage(next, sessionId);
+        } else {
+          pendingPageNum = null;
+        }
       }
     }
 
     function changePage(delta) {
       if (!pdfDoc) return;
       const next = pageNum + delta;
-      if (next >= 1 && next <= pdfDoc.numPages) { pageNum = next; renderPdfPage(pageNum); }
+      if (next >= 1 && next <= pdfDoc.numPages) {
+        pageNum = next;
+        renderPdfPage(pageNum, viewerSessionId);
+      }
     }
 
     function adjustZoom(delta) {
       if (!pdfDoc) return;
       currentScale = Math.min(2.8, Math.max(0.8, Number((currentScale + delta).toFixed(2))));
-      renderPdfPage(pageNum);
+      renderPdfPage(pageNum, viewerSessionId);
     }
 
     async function toggleStageFullscreen() {
@@ -2187,10 +2221,12 @@
     }
 
     async function closePdfViewer() {
+      viewerSessionId++;
       const overlay = document.getElementById('pdfModalOverlay');
       overlay.classList.remove('active', 'stage-fullscreen');
       document.body.style.overflow = '';
       activeSetlistIndex = null;
+      isRenderingPage = false;
       pendingPageNum = null;
       pdfDoc = null;
       updateSetlistViewerBar();
@@ -2204,15 +2240,39 @@
     const swipeContainer = document.getElementById('pdfSwipeContainer');
     swipeContainer.addEventListener('touchstart', e => {
       if (e.touches.length === 1) {
+        isMultiTouch = false;
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+      } else {
+        isMultiTouch = true;
+        touchStartTime = 0;
       }
     }, { passive: true });
+
     swipeContainer.addEventListener('touchend', e => {
-      if (e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) changePage(dx < 0 ? 1 : -1);
+      if (isMultiTouch || e.changedTouches.length !== 1 || !touchStartTime) {
+        if (e.touches.length === 0) isMultiTouch = false;
+        touchStartTime = 0;
+        return;
+      }
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+      const elapsed = Date.now() - touchStartTime;
+      touchStartTime = 0;
+
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        changePage(dx < 0 ? 1 : -1);
+        return;
+      }
+
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && elapsed < 350) {
+        if (e.target.closest('button, a')) return;
+        const rect = swipeContainer.getBoundingClientRect();
+        const midX = rect.left + rect.width / 2;
+        changePage(touch.clientX < midX ? -1 : 1);
+      }
     }, { passive: true });
 
     window.addEventListener('scroll', () => document.getElementById('scrollTopBtn').classList.toggle('show', window.scrollY > 300));
