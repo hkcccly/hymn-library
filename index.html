@@ -772,7 +772,7 @@
       </div>
 
       <div class="hero-actions">
-        <div id="authStatusBadge" class="unlock-badge" onclick="openPasswordModal('unlock_only', '解鎖詩歌檢索庫', '輸入一次密碼即可瀏覽與下載')">
+        <div id="authStatusBadge" class="unlock-badge" onclick="openPasswordModal('unlock_only', '解鎖詩歌檢索庫', '輸入一次密碼即可檢視與下載')">
           <i class="fa-solid fa-lock"></i><span>點擊解鎖</span>
         </div>
         <button class="setlist-trigger-btn" onclick="toggleSetlistDrawer(true)">
@@ -865,10 +865,10 @@
   <div class="setlist-drawer-overlay" id="setlistDrawerOverlay" onclick="if(event.target.id==='setlistDrawerOverlay') toggleSetlistDrawer(false)">
     <div class="setlist-drawer">
       <div class="setlist-header">
-        <div><h3 style="font-size:17px;font-weight:700;">歌單暫存區</h3><p style="font-size:12px;color:var(--text-secondary);">調整順序、全部看譜、複製或一鍵下載</p></div>
+        <div><h3 style="font-size:17px;font-weight:700;">歌單暫存區</h3><p style="font-size:12px;color:var(--text-secondary);">調整順序、全部檢視/下載、複製或一鍵下載</p></div>
         <button class="icon-btn" onclick="toggleSetlistDrawer(false)"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <button class="open-all-sheets-btn" onclick="openSetlistAtIndex(0)"><i class="fa-solid fa-book-open"></i> 全部看譜（歌單連續切換）</button>
+      <button class="open-all-sheets-btn" onclick="openSetlistAtIndex(0)"><i class="fa-solid fa-book-open"></i> 全部檢視/下載（歌單連續切換）</button>
       <div class="setlist-items" id="setlistItemsContainer"></div>
       <div class="setlist-footer">
         <button class="btn-pink-full" id="copySetlistBtn" onclick="copySetlistText()"><i class="fa-regular fa-copy"></i> 複製純文字歌單</button>
@@ -928,7 +928,7 @@
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button class="sheet-open-btn" onclick="loadPdfInViewer(selectedPdfUrl, document.getElementById('pdfTitleDisplay').innerText)"><i class="fa-solid fa-rotate-right"></i> 重新載入</button>
             <button class="sheet-open-btn" onclick="triggerPdfDownload(selectedPdfUrl, selectedFileName)"><i class="fa-solid fa-download"></i> 下載樂譜</button>
-            <button class="reset-link-btn" style="width:auto;padding:0 16px;" onclick="window.open(selectedPdfUrl, '_blank', 'noopener,noreferrer')">新分頁開啟</button>
+            <button class="reset-link-btn" style="width:auto;padding:0 16px;" onclick="if(selectedPdfUrl) window.open(selectedPdfUrl, '_blank', 'noopener,noreferrer')">新分頁開啟</button>
           </div>
         </div>
       </div>
@@ -959,11 +959,30 @@
       RECENT: 'hymn_recent_viewed_v1'
     };
 
+    function safeStorageGet(storage, key, fallback) {
+      try {
+        const raw = storage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(storage, key, val) {
+      try {
+        storage.setItem(key, JSON.stringify(val));
+      } catch {}
+    }
+
     let hymnsData = [];
-    let favorites = JSON.parse(localStorage.getItem(KEYS.FAV) || '[]');
-    let setlist = JSON.parse(localStorage.getItem(KEYS.SETLIST) || '[]');
-    let recentViewed = JSON.parse(localStorage.getItem(KEYS.RECENT) || '[]');
-    let isUnlocked = sessionStorage.getItem(KEYS.AUTH) === 'true';
+    let favorites = safeStorageGet(localStorage, KEYS.FAV, []);
+    if (!Array.isArray(favorites)) favorites = [];
+    let setlist = safeStorageGet(localStorage, KEYS.SETLIST, []);
+    if (!Array.isArray(setlist)) setlist = [];
+    let recentViewed = safeStorageGet(localStorage, KEYS.RECENT, []);
+    if (!Array.isArray(recentViewed)) recentViewed = [];
+    let isUnlocked = false;
+    try { isUnlocked = sessionStorage.getItem(KEYS.AUTH) === 'true'; } catch {}
 
     let currentSort = 'count';
     let searchQuery = '';
@@ -976,7 +995,6 @@
     let touchStartX = 0, touchStartY = 0, touchStartTime = 0, isMultiTouch = false;
 
     const esc = s => s ? String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])) : '';
-    const escAttr = s => s ? String(s).replace(/'/g, '&#39;').replace(/"/g, '&quot;') : '';
     const normTitle = s => s ? String(s).toLowerCase().replace(/[\s\u3000\-_.,()（）「」『』【】\[\]:：;；'"`~～·•/\\]/g, '').trim() : '';
     const fmtKey = k => (!k || k === 'N/A') ? 'N/A' : k.trim().charAt(0).toUpperCase() + k.trim().slice(1).toLowerCase();
 
@@ -990,6 +1008,7 @@
 
     function updateAuthUI() {
       const b = document.getElementById('authStatusBadge');
+      if (!b) return;
       b.classList.toggle('unlocked', isUnlocked);
       b.innerHTML = isUnlocked ? `<i class="fa-solid fa-lock-open"></i><span>已解鎖</span>` : `<i class="fa-solid fa-lock"></i><span>點擊解鎖</span>`;
     }
@@ -1050,10 +1069,10 @@
       const exportUrl = m ? `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv${gid ? `&gid=${gid[1]}` : ''}` : '';
       if (!exportUrl) { sheetSyncFailed = true; return {}; }
       try {
-        const res = await fetch(exportUrl);
-        if (!res.ok) throw new Error();
+        const res = await fetch(exportUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        if (!text || /^\s*<!doctype html>|<html[\s>]/i.test(text)) throw new Error();
+        if (!text || /^\s*<!doctype html>|<html[\s>]/i.test(text)) throw new Error('Invalid CSV response');
         const rows = parseCSV(text);
         const stats = {};
         for (let i = 1; i < rows.length; i++) {
@@ -1084,14 +1103,21 @@
 
     async function fetchGitHubFiles(folder, lang = null) {
       const enc = String(folder || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
-      const res = await fetch(`https://api.github.com/repos/${CONFIG.GITHUB_USERNAME}/${CONFIG.GITHUB_REPO}/contents/${enc}`);
-      if (!res.ok) throw new Error('GitHub API 失敗');
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(CONFIG.GITHUB_USERNAME)}/${encodeURIComponent(CONFIG.GITHUB_REPO)}/contents/${enc}`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) {
+        const err = new Error(res.status === 403 ? 'GitHub API 請求次數已達上限，請稍後再試' : `GitHub API 載入失敗 (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
       const items = await res.json();
       if (!Array.isArray(items)) return [];
       const out = [];
       for (const it of items) {
         if (it.type === 'dir') out.push(...await fetchGitHubFiles(it.path, lang || it.name));
-        else if (it.type === 'file' && it.name.toLowerCase().endsWith('.pdf')) out.push({ ...it, langFolder: lang || '未分類' });
+        else if (it.type === 'file' && typeof it.name === 'string' && it.name.toLowerCase().endsWith('.pdf')) {
+          out.push({ ...it, langFolder: lang || '未分類' });
+        }
       }
       return out;
     }
@@ -1100,29 +1126,59 @@
       updateAuthUI();
       updateSetlistBadge();
       renderRecentViewed();
+      document.getElementById('hymnList').innerHTML = `<div class="loading-state"><i class="fa-solid fa-circle-notch spinner"></i><p>正在同步 GitHub 樂譜與使用紀錄...</p></div>`;
+      document.getElementById('countText').innerText = '正在同步詩歌庫資料...';
+
+      let files = [];
+      let stats = {};
+
       try {
-        const [stats, files] = await Promise.all([fetchSheetStats(CONFIG.GOOGLE_SHEET_CSV_URL), fetchGitHubFiles(CONFIG.PDF_FOLDER)]);
+        const [sheetRes, ghRes] = await Promise.allSettled([
+          fetchSheetStats(CONFIG.GOOGLE_SHEET_CSV_URL),
+          fetchGitHubFiles(CONFIG.PDF_FOLDER)
+        ]);
+
+        stats = sheetRes.status === 'fulfilled' ? sheetRes.value : {};
+        if (sheetRes.status === 'rejected') sheetSyncFailed = true;
+
+        if (ghRes.status === 'fulfilled') {
+          files = ghRes.value;
+        } else {
+          throw ghRes.reason || new Error('無法取得樂譜清單');
+        }
+
         hymnsData = files.map(f => {
           const { artist, title, key } = parseFileName(f.name);
           const st = stats[normTitle(title)] || stats[normTitle(f.name.replace(/\.pdf$/i, ''))] || { count: 0, lastDate: '未曾記錄', timeVal: 0 };
+          const encodedPath = String(f.path || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+          const fallbackRawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(CONFIG.GITHUB_USERNAME)}/${encodeURIComponent(CONFIG.GITHUB_REPO)}/main/${encodedPath}`;
           return {
-            id: f.path, artist, title, key,
+            id: f.path,
+            artist,
+            title,
+            key,
             language: f.langFolder || '未分類',
-            downloadUrl: f.download_url || `https://raw.githubusercontent.com/${CONFIG.GITHUB_USERNAME}/${CONFIG.GITHUB_REPO}/main/${f.path.split('/').map(encodeURIComponent).join('/')}`,
+            downloadUrl: f.download_url || fallbackRawUrl,
             fileName: f.name,
             singCount: st.count || 0,
             lastSung: st.lastDate || '未曾記錄',
             lastTimeVal: st.timeVal || 0
           };
         });
+
         const valid = new Set(hymnsData.map(h => h.id));
         setlist = setlist.filter(s => valid.has(s.id));
-        localStorage.setItem(KEYS.SETLIST, JSON.stringify(setlist));
+        safeStorageSet(localStorage, KEYS.SETLIST, setlist);
         updateSetlistBadge();
         generateFilterPills();
         renderHymns();
-      } catch {
-        document.getElementById('hymnList').innerHTML = `<div class="empty-state"><p>資料載入失敗，請確認 GitHub 設定與 Google 試算表已公開。</p></div>`;
+      } catch (err) {
+        const msg = err?.message || '資料載入失敗，請確認網路連線或 GitHub 儲存庫設定。';
+        document.getElementById('hymnList').innerHTML = `
+          <div class="empty-state">
+            <p style="font-weight:700;margin-bottom:8px;">${esc(msg)}</p>
+            <button class="sheet-open-btn" style="margin-top:6px;" onclick="initApp()"><i class="fa-solid fa-rotate-right"></i><span>重新同步</span></button>
+          </div>`;
         document.getElementById('countText').innerText = '載入失敗';
       }
     }
@@ -1139,9 +1195,20 @@
       const keys = [...new Set(hymnsData.map(h => h.key).filter(k => k !== 'N/A'))].sort();
       const artists = [...new Set(hymnsData.map(h => h.artist).filter(a => a !== '未知機構'))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
       document.getElementById('favQuickBtn').classList.toggle('active', onlyFavorites);
+
       const fill = (id, arr, type, set) => {
-        document.getElementById(id).innerHTML = arr.map(v => `<button class="pill ${set.has(v) ? 'active' : ''}" onclick="toggleFilter('${type}','${escAttr(v)}')">${esc(v)}</button>`).join('');
+        const container = document.getElementById(id);
+        container.innerHTML = '';
+        arr.forEach(v => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `pill ${set.has(v) ? 'active' : ''}`;
+          btn.textContent = v;
+          btn.addEventListener('click', () => toggleFilter(type, v));
+          container.appendChild(btn);
+        });
       };
+
       fill('langPills', langs, 'lang', filters.lang);
       fill('keyPills', keys, 'key', filters.key);
       fill('artistPills', artists, 'artist', filters.artist);
@@ -1176,51 +1243,119 @@
 
       document.getElementById('countText').innerText = sheetSyncFailed ? `共 ${list.length} 首樂譜 • 使用紀錄未能同步` : `共 ${list.length} 首樂譜`;
       const el = document.getElementById('hymnList');
-      if (!list.length) { el.innerHTML = `<div class="empty-state"><p>找不到符合條件的詩歌</p></div>`; return; }
+      el.innerHTML = '';
 
-      el.innerHTML = list.map(i => {
-        const isFav = favorites.includes(i.id), inSet = setlist.some(s => s.id === i.id), sid = escAttr(i.id);
-        return `
-          <div class="track-row">
-            <div class="track-main-info">
-              <div class="key-badge-box">${esc(i.key)}</div>
-              <div class="track-text">
-                <div class="hymn-title" onclick="openSingleHymn('${sid}','preview')">${esc(i.title)}</div>
-                <div class="track-sub-meta"><span>${esc(i.artist)}</span><span class="mobile-meta-inline"> • ${esc(i.language)} • ${i.singCount} 次</span></div>
-              </div>
-            </div>
-            <div class="track-lang-col"><span class="lang-chip">${esc(i.language)}</span></div>
-            <div class="track-stats-col"><span>使用 <b>${i.singCount}</b> 次</span><span>最近：${esc(i.lastSung)}</span></div>
-            <div class="track-actions">
-              <div class="track-icon-group">
-                <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFavorite('${sid}')" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
-                <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
-                <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlist('${sid}')" title="${inSet ? '從歌單移除' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
-              </div>
-              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}','preview')"><i class="fa-regular fa-eye"></i><span>檢視/下載</span></button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      if (!list.length) {
+        el.innerHTML = `<div class="empty-state"><p>找不到符合條件的詩歌</p></div>`;
+        return;
+      }
+
+      list.forEach(i => {
+        const isFav = favorites.includes(i.id);
+        const inSet = setlist.some(s => s.id === i.id);
+
+        const row = document.createElement('div');
+        row.className = 'track-row';
+
+        const mainInfo = document.createElement('div');
+        mainInfo.className = 'track-main-info';
+
+        const keyBadge = document.createElement('div');
+        keyBadge.className = 'key-badge-box';
+        keyBadge.textContent = i.key;
+
+        const trackText = document.createElement('div');
+        trackText.className = 'track-text';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'hymn-title';
+        titleEl.textContent = i.title;
+        titleEl.addEventListener('click', () => openSingleHymn(i.id, 'preview'));
+
+        const subMeta = document.createElement('div');
+        subMeta.className = 'track-sub-meta';
+        subMeta.innerHTML = `<span>${esc(i.artist)}</span><span class="mobile-meta-inline"> • ${esc(i.language)} • ${i.singCount} 次</span>`;
+
+        trackText.appendChild(titleEl);
+        trackText.appendChild(subMeta);
+        mainInfo.appendChild(keyBadge);
+        mainInfo.appendChild(trackText);
+
+        const langCol = document.createElement('div');
+        langCol.className = 'track-lang-col';
+        langCol.innerHTML = `<span class="lang-chip">${esc(i.language)}</span>`;
+
+        const statsCol = document.createElement('div');
+        statsCol.className = 'track-stats-col';
+        statsCol.innerHTML = `<span>使用 <b>${i.singCount}</b> 次</span><span>最近：${esc(i.lastSung)}</span>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'track-actions';
+
+        const iconGroup = document.createElement('div');
+        iconGroup.className = 'track-icon-group';
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = `icon-btn ${isFav ? 'fav-active' : ''}`;
+        favBtn.title = '收藏';
+        favBtn.innerHTML = `<i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>`;
+        favBtn.addEventListener('click', () => toggleFavorite(i.id));
+
+        const ytBtn = document.createElement('button');
+        ytBtn.type = 'button';
+        ytBtn.className = 'icon-btn yt-btn';
+        ytBtn.title = 'YouTube 搜尋';
+        ytBtn.innerHTML = `<i class="fa-brands fa-youtube"></i>`;
+        ytBtn.addEventListener('click', () => searchOnYouTube(i.id));
+
+        const setBtn = document.createElement('button');
+        setBtn.type = 'button';
+        setBtn.className = `icon-btn ${inSet ? 'in-setlist' : ''}`;
+        setBtn.title = inSet ? '從歌單移除' : '加入歌單';
+        setBtn.innerHTML = `<i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i>`;
+        setBtn.addEventListener('click', () => toggleSetlist(i.id));
+
+        iconGroup.appendChild(favBtn);
+        iconGroup.appendChild(ytBtn);
+        iconGroup.appendChild(setBtn);
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'sheet-open-btn';
+        openBtn.innerHTML = `<i class="fa-regular fa-eye"></i><span>檢視/下載</span>`;
+        openBtn.addEventListener('click', () => openSingleHymn(i.id, 'preview'));
+
+        actions.appendChild(iconGroup);
+        actions.appendChild(openBtn);
+
+        row.appendChild(mainInfo);
+        row.appendChild(langCol);
+        row.appendChild(statsCol);
+        row.appendChild(actions);
+        el.appendChild(row);
+      });
     }
 
     function toggleFavorite(id) {
       favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
-      localStorage.setItem(KEYS.FAV, JSON.stringify(favorites));
+      safeStorageSet(localStorage, KEYS.FAV, favorites);
       renderHymns();
     }
 
     function toggleSetlist(id) {
       const h = hymnsData.find(x => x.id === id);
-      if (!h) return;
       const idx = setlist.findIndex(x => x.id === id);
-      if (idx >= 0) setlist.splice(idx, 1);
-      else setlist.push({ id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName });
+      if (idx >= 0) {
+        setlist.splice(idx, 1);
+      } else if (h) {
+        setlist.push({ id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName });
+      }
       saveSetlist();
     }
 
     function saveSetlist() {
-      localStorage.setItem(KEYS.SETLIST, JSON.stringify(setlist));
+      safeStorageSet(localStorage, KEYS.SETLIST, setlist);
       updateSetlistBadge();
       renderSetlistDrawer();
       renderHymns();
@@ -1242,23 +1377,55 @@
 
     function renderSetlistDrawer() {
       const box = document.getElementById('setlistItemsContainer');
+      box.innerHTML = '';
       if (!setlist.length) {
         box.innerHTML = `<div class="empty-state"><p>歌單暫存區目前是空的</p></div>`;
         return;
       }
-      box.innerHTML = setlist.map((s, i) => `
-        <div class="setlist-item-card">
-          <div class="setlist-item-info" onclick="openSetlistAtIndex(${i})">
-            <div class="setlist-item-title">${i + 1}. ${esc(s.title)}</div>
-            <div class="setlist-item-meta">${esc(s.artist)} • Key: ${esc(s.key)}</div>
-          </div>
-          <div style="display:flex;gap:4px;">
-            <button class="icon-btn" onclick="moveSetlistItem(${i},-1)" ${i === 0 ? 'disabled' : ''} title="上移"><i class="fa-solid fa-arrow-up"></i></button>
-            <button class="icon-btn" onclick="moveSetlistItem(${i},1)" ${i === setlist.length - 1 ? 'disabled' : ''} title="下移"><i class="fa-solid fa-arrow-down"></i></button>
-            <button class="icon-btn" onclick="toggleSetlist('${escAttr(s.id)}')" title="移除"><i class="fa-solid fa-trash"></i></button>
-          </div>
-        </div>
-      `).join('');
+
+      setlist.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'setlist-item-card';
+
+        const info = document.createElement('div');
+        info.className = 'setlist-item-info';
+        info.innerHTML = `<div class="setlist-item-title">${i + 1}. ${esc(s.title)}</div><div class="setlist-item-meta">${esc(s.artist)} • Key: ${esc(s.key)}</div>`;
+        info.addEventListener('click', () => openSetlistAtIndex(i));
+
+        const ctrl = document.createElement('div');
+        ctrl.style.cssText = 'display:flex;gap:4px;';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'icon-btn';
+        upBtn.disabled = i === 0;
+        upBtn.title = '上移';
+        upBtn.innerHTML = `<i class="fa-solid fa-arrow-up"></i>`;
+        upBtn.addEventListener('click', () => moveSetlistItem(i, -1));
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'icon-btn';
+        downBtn.disabled = i === setlist.length - 1;
+        downBtn.title = '下移';
+        downBtn.innerHTML = `<i class="fa-solid fa-arrow-down"></i>`;
+        downBtn.addEventListener('click', () => moveSetlistItem(i, 1));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-btn';
+        delBtn.title = '移除';
+        delBtn.innerHTML = `<i class="fa-solid fa-trash"></i>`;
+        delBtn.addEventListener('click', () => toggleSetlist(s.id));
+
+        ctrl.appendChild(upBtn);
+        ctrl.appendChild(downBtn);
+        ctrl.appendChild(delBtn);
+
+        card.appendChild(info);
+        card.appendChild(ctrl);
+        box.appendChild(card);
+      });
     }
 
     function moveSetlistItem(idx, dir) {
@@ -1285,28 +1452,31 @@
     function recordRecentViewed(meta) {
       if (!meta || !meta.id) return;
       recentViewed = [meta, ...recentViewed.filter(x => x.id !== meta.id)].slice(0, 8);
-      localStorage.setItem(KEYS.RECENT, JSON.stringify(recentViewed));
+      safeStorageSet(localStorage, KEYS.RECENT, recentViewed);
       renderRecentViewed();
     }
 
     function clearRecentViewed() {
       recentViewed = [];
-      localStorage.removeItem(KEYS.RECENT);
+      try { localStorage.removeItem(KEYS.RECENT); } catch {}
       renderRecentViewed();
     }
 
     function renderRecentViewed() {
       const el = document.getElementById('recentViewedContainer');
+      el.innerHTML = '';
       if (!recentViewed.length) {
         el.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:4px 0;">尚無瀏覽紀錄</div>`;
         return;
       }
-      el.innerHTML = recentViewed.map(item => `
-        <div class="recent-viewed-item" onclick="openSingleHymn('${escAttr(item.id)}','preview')">
-          <span class="recent-viewed-title">${esc(item.title)}</span>
-          <span class="recent-viewed-key">${esc(item.key || 'N/A')}</span>
-        </div>
-      `).join('');
+
+      recentViewed.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'recent-viewed-item';
+        row.innerHTML = `<span class="recent-viewed-title">${esc(item.title)}</span><span class="recent-viewed-key">${esc(item.key || 'N/A')}</span>`;
+        row.addEventListener('click', () => openSingleHymn(item.id, 'preview'));
+        el.appendChild(row);
+      });
     }
 
     function openPasswordModal(action, title, fileName) {
@@ -1321,10 +1491,9 @@
 
     function closeModal() {
       document.getElementById('modalOverlay').classList.remove('active');
-      if (currentAction !== 'unlock_only') {
-        pendingHymnMeta = null;
-        activeSetlistIndex = null;
-      }
+      pendingHymnMeta = null;
+      activeSetlistIndex = null;
+      currentAction = 'preview';
     }
 
     function verifyAndExecute() {
@@ -1334,12 +1503,17 @@
         return;
       }
       isUnlocked = true;
-      sessionStorage.setItem(KEYS.AUTH, 'true');
+      try { sessionStorage.setItem(KEYS.AUTH, 'true'); } catch {}
       updateAuthUI();
+
       const action = currentAction;
       const meta = pendingHymnMeta;
       const sIdx = activeSetlistIndex;
+
       document.getElementById('modalOverlay').classList.remove('active');
+      pendingHymnMeta = null;
+      activeSetlistIndex = null;
+
       if (action === 'unlock_only') return;
       if (action === 'setlist_viewer' && sIdx !== null) {
         launchSetlistViewer(sIdx);
@@ -1403,11 +1577,15 @@
 
     function renderSetlistViewerTabs() {
       const tabsEl = document.getElementById('setlistViewerTabs');
-      tabsEl.innerHTML = setlist.map((s, i) => `
-        <button class="setlist-tab-btn ${i === activeSetlistIndex ? 'active' : ''}" onclick="launchSetlistViewer(${i})">
-          ${i + 1}. ${esc(s.title)}
-        </button>
-      `).join('');
+      tabsEl.innerHTML = '';
+      setlist.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `setlist-tab-btn ${i === activeSetlistIndex ? 'active' : ''}`;
+        btn.textContent = `${i + 1}. ${s.title}`;
+        btn.addEventListener('click', () => launchSetlistViewer(i));
+        tabsEl.appendChild(btn);
+      });
     }
 
     function switchSetlistSong(delta) {
@@ -1424,9 +1602,12 @@
       }
       document.getElementById('pdfModalOverlay').classList.remove('active');
       pdfDoc = null;
+      pendingPageNum = null;
+      isRenderingPage = false;
     }
 
     async function loadPdfInViewer(url, titleText) {
+      if (!url) return;
       const session = ++viewerSessionId;
       document.getElementById('pdfTitleDisplay').innerText = titleText || '樂譜預覽';
       document.getElementById('pdfFallbackBox').style.display = 'none';
@@ -1434,6 +1615,7 @@
       banner.style.display = 'block';
       banner.innerText = '正在載入樂譜...';
       pdfDoc = null;
+      pendingPageNum = null;
       pageNum = 1;
       try {
         const loadingTask = pdfjsLib.getDocument(url);
@@ -1471,11 +1653,12 @@
         pageNum = num;
         document.getElementById('pageNumDisplay').innerText = `${pageNum} / ${pdfDoc.numPages}`;
       } catch (err) {
+        if (session !== viewerSessionId) return;
         document.getElementById('pdfErrorDetail').innerText = err?.message || String(err);
         document.getElementById('pdfFallbackBox').style.display = 'block';
       } finally {
         isRenderingPage = false;
-        if (pendingPageNum !== null) {
+        if (pendingPageNum !== null && session === viewerSessionId) {
           const next = pendingPageNum;
           pendingPageNum = null;
           renderPdfPage(next);
