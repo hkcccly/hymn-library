@@ -5,814 +5,1945 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>詩歌檢索庫 | Hymn Library</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- 載入 Mozilla PDF.js 預覽器 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
-      --bg-color: #f5f5f7;
-      --card-bg: rgba(255, 255, 255, 0.78);
-      --card-border: rgba(255, 255, 255, 0.9);
-      --accent-color: #0071e3;
-      --accent-hover: #0077ed;
-      --secondary-btn-bg: #e8e8ed;
-      --secondary-btn-hover: #dcdce0;
-      --text-main: #1d1d1f;
-      --text-secondary: #86868b;
-      --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.04);
-      --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.15);
-      --pill-bg: rgba(255, 255, 255, 0.8);
-      --pill-border: rgba(0, 0, 0, 0.08);
-      --pill-text: #424245;
-      --pill-active-bg: #0071e3;
-      --pill-active-text: #ffffff;
-      --stats-bg: rgba(0, 0, 0, 0.03);
-      --modal-bg: rgba(255, 255, 255, 0.92);
-      --radius-lg: 20px;
+      --bg-base: #f5f5f7;
+      --bg-elevated: #ffffff;
+      --bg-sidebar: #ffffff;
+      --bg-subtle: #f2f2f7;
+      --bg-hover: #f0f0f5;
+      --apple-pink: #fa233b;
+      --apple-pink-hover: #e01b31;
+      --apple-pink-soft: rgba(250, 35, 59, 0.1);
+      --youtube-red: #ff0033;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-muted: #86868b;
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.04);
+      --pill-bg: #f2f2f7;
+      --pill-hover: #e5e5ea;
+      --radius-sm: 8px;
       --radius-md: 12px;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg-color: #000000;
-        --card-bg: rgba(28, 28, 30, 0.75);
-        --card-border: rgba(255, 255, 255, 0.12);
-        --accent-color: #0a84ff;
-        --accent-hover: #409cff;
-        --secondary-btn-bg: #2c2c2e;
-        --secondary-btn-hover: #3a3a3c;
-        --text-main: #f5f5f7;
-        --text-secondary: #98989d;
-        --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.3);
-        --pill-bg: rgba(44, 44, 46, 0.8);
-        --pill-border: rgba(255, 255, 255, 0.15);
-        --pill-text: #d1d1d6;
-        --pill-active-bg: #0a84ff;
-        --pill-active-text: #ffffff;
-        --stats-bg: rgba(255, 255, 255, 0.06);
-        --modal-bg: rgba(30, 30, 32, 0.92);
-      }
+      --radius-lg: 18px;
+      --radius-pill: 999px;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang HK", "Helvetica Neue", Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      background-color: var(--bg-color);
-      color: var(--text-main);
-      padding: 30px 16px 80px;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
       min-height: 100vh;
+      padding-bottom: 100px;
+    }
+
+    .hero-banner {
+      background: linear-gradient(180deg, rgba(250, 35, 59, 0.09) 0%, rgba(255, 255, 255, 0.85) 75%, var(--bg-base) 100%);
+      padding: 28px 20px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-inner {
+      max-width: 1220px;
+      margin: 0 auto;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      transition: background-color 0.3s ease, color 0.3s ease;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
-    .container { width: 100%; max-width: 860px; }
-
-    header { text-align: center; margin-bottom: 24px; }
-    header h1 { font-size: 32px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.015em; }
-
-    .search-wrapper { position: sticky; top: 15px; z-index: 10; margin-bottom: 16px; }
-    .search-box {
-      display: flex; align-items: center;
-      background: var(--card-bg); backdrop-filter: blur(20px);
-      border: 1px solid var(--card-border); border-radius: 16px;
-      padding: 12px 18px; box-shadow: var(--shadow-soft);
-    }
-    .search-box i.search-icon { color: var(--text-secondary); font-size: 18px; margin-right: 12px; }
-    .search-box input { border: none; background: transparent; outline: none; font-size: 16px; width: 100%; color: var(--text-main); }
-    .clear-btn { color: var(--text-secondary); font-size: 16px; cursor: pointer; display: none; padding: 2px 6px; }
-
-    /* 🏷️ 分類篩選容器 (支援自動換行) */
-    .filter-container {
+    .hero-left {
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 20px;
-      background: var(--card-bg);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: var(--shadow-soft);
+      align-items: center;
+      gap: 16px;
     }
 
-    .filter-row-group {
+    .library-badge-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #fa233b 0%, #ff5c70 100%);
+      color: #ffffff;
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 8px 20px rgba(250, 35, 59, 0.24);
+      flex-shrink: 0;
+    }
+
+    .hero-meta .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--apple-pink);
+      margin-bottom: 2px;
+    }
+
+    .hero-meta h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-meta .sub-stats {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .unlock-badge {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
     }
 
-    @media (min-width: 600px) {
-      .filter-row-group {
-        flex-direction: row;
-        align-items: center;
-        gap: 12px;
+    .unlock-badge.unlocked {
+      background: var(--apple-pink-soft);
+      color: var(--apple-pink);
+      border-color: rgba(250, 35, 59, 0.25);
+    }
+
+    .setlist-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 17px;
+      border-radius: var(--radius-pill);
+      background: var(--apple-pink);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 4px 12px rgba(250, 35, 59, 0.25);
+      cursor: pointer;
+    }
+
+    .setlist-trigger-btn:hover {
+      background: var(--apple-pink-hover);
+    }
+
+    .workspace-layout {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .workspace-layout {
+        grid-template-columns: 295px minmax(0, 1fr);
       }
     }
 
-    .filter-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      width: 42px;
-      flex-shrink: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+    .sidebar-panel {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
 
-    .filter-pills-scroll {
+    @media (min-width: 900px) {
+      .sidebar-panel {
+        position: sticky;
+        top: 18px;
+      }
+    }
+
+    .sidebar-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      padding: 9px 14px;
+    }
+
+    .search-box:focus-within {
+      background: #ffffff;
+      border-color: var(--apple-pink);
+    }
+
+    .search-box i.search-icon {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-right: 9px;
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+      width: 100%;
+      color: var(--text-primary);
+    }
+
+    .clear-btn {
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+      padding-left: 6px;
+    }
+
+    .sort-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-group-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .pills-wrap {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      flex: 1;
     }
 
     .pill {
       background: var(--pill-bg);
-      border: 1px solid var(--pill-border);
-      color: var(--pill-text);
+      border: none;
+      color: var(--text-primary);
       padding: 6px 12px;
-      border-radius: 18px;
+      border-radius: var(--radius-pill);
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: all 0.2s ease;
+    }
+
+    .pill:hover {
+      background: var(--pill-hover);
     }
 
     .pill.active {
-      background: var(--pill-active-bg);
-      color: var(--pill-active-text);
-      border-color: var(--pill-active-bg);
+      background: var(--apple-pink);
+      color: #ffffff;
+      font-weight: 700;
     }
 
-    .status-bar { margin-bottom: 16px; padding: 0 6px; font-size: 13px; color: var(--text-secondary); }
-
-    .hymn-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-    .hymn-card {
-      background: var(--card-bg); backdrop-filter: blur(20px);
-      border: 1px solid var(--card-border); border-radius: var(--radius-lg);
-      padding: 20px; box-shadow: var(--shadow-soft); display: flex; flex-direction: column;
-      justify-content: space-between; position: relative;
-    }
-    .card-header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; padding-right: 28px; }
-    .artist-tag { font-size: 11px; font-weight: 600; color: var(--accent-color); text-transform: uppercase; }
-    
-    .card-badges { display: flex; gap: 6px; align-items: center; }
-    .lang-badge { display: inline-flex; background: rgba(52, 199, 89, 0.12); color: #34c759; font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 6px; }
-    .key-badge { display: inline-flex; background: rgba(0, 113, 227, 0.12); color: var(--accent-color); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
-
-    .fav-btn {
-      position: absolute; top: 18px; right: 18px; background: transparent; border: none; font-size: 18px; color: #b0b0b5; cursor: pointer;
-    }
-    .fav-btn.active { color: #ff3b30; }
-
-    .hymn-title { font-size: 18px; font-weight: 600; margin-bottom: 10px; line-height: 1.35; }
-    .stats-info {
-      font-size: 12px; color: var(--text-secondary); background: var(--stats-bg);
-      padding: 8px 10px; border-radius: 8px; margin-bottom: 14px; display: flex; justify-content: space-between;
+    .pill.active i {
+      color: #ffffff !important;
     }
 
-    .btn-group { display: flex; gap: 8px; }
-    .action-btn { flex: 1; border: none; padding: 10px 8px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .view-btn { background: var(--secondary-btn-bg); color: var(--text-main); }
-    .download-btn { background: var(--accent-color); color: white; }
+    .recent-viewed-box {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-    /* ⬆️ 返回頂部浮動按鈕 */
-    .scroll-top-btn {
-      position: fixed;
-      bottom: 30px;
-      right: 30px;
-      width: 44px;
-      height: 44px;
-      background: var(--card-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--card-border);
-      border-radius: 50%;
-      color: var(--text-main);
-      font-size: 16px;
+    .recent-viewed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .recent-viewed-item {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .recent-viewed-item:hover {
+      background: var(--pill-hover);
+    }
+
+    .recent-viewed-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recent-viewed-key {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--apple-pink);
+      flex-shrink: 0;
+    }
+
+    .reset-link-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .reset-link-btn:hover {
+      color: var(--text-primary);
+      background: var(--pill-hover);
+    }
+
+    .tracklist-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .tracklist-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 12px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tracklist-bar-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .inline-sort-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sort-chip {
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sort-chip:hover {
+      color: var(--text-primary);
+      background: var(--pill-hover);
+    }
+
+    .sort-chip.active {
+      background: var(--apple-pink-soft);
+      color: var(--apple-pink);
+      border-color: rgba(250, 35, 59, 0.25);
+    }
+
+    .tracklist-header {
+      display: none;
+      grid-template-columns: minmax(200px, 2.2fr) 115px 155px 200px;
+      gap: 12px;
+      padding: 4px 12px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    @media (min-width: 768px) {
+      .tracklist-header {
+        display: grid;
+      }
+    }
+
+    .hymn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      transition: background-color 0.15s ease;
+    }
+
+    .track-row:hover {
+      background: var(--bg-hover);
+    }
+
+    @media (min-width: 768px) {
+      .track-row {
+        display: grid;
+        grid-template-columns: minmax(200px, 2.2fr) 115px 155px 200px;
+      }
+    }
+
+    .track-main-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .key-badge-box {
+      min-width: 40px;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      background: var(--apple-pink-soft);
+      color: var(--apple-pink);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: var(--shadow-modal);
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      border: 1px solid rgba(250, 35, 59, 0.18);
+    }
+
+    .track-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hymn-title {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      margin-bottom: 2px;
+    }
+
+    .hymn-title:hover {
+      color: var(--apple-pink);
+      text-decoration: underline;
+    }
+
+    .track-sub-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-meta-inline {
+      display: inline;
+    }
+
+    @media (min-width: 768px) {
+      .mobile-meta-inline {
+        display: none;
+      }
+    }
+
+    .track-lang-col {
+      display: none;
+      align-items: center;
+    }
+
+    @media (min-width: 768px) {
+      .track-lang-col {
+        display: flex;
+      }
+    }
+
+    .lang-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .track-stats-col {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    @media (min-width: 768px) {
+      .track-stats-col {
+        display: flex;
+      }
+    }
+
+    .track-stats-col b {
+      color: var(--text-primary);
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.fav-active {
+      color: var(--apple-pink);
+    }
+
+    .icon-btn.yt-btn:hover {
+      color: var(--youtube-red);
+      background: rgba(255, 0, 51, 0.08);
+    }
+
+    .icon-btn.in-setlist {
+      color: var(--apple-pink);
+      background: var(--apple-pink-soft);
+    }
+
+    .sheet-open-btn {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: var(--apple-pink);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .sheet-open-btn:hover {
+      background: var(--apple-pink-hover);
+    }
+
+    .setlist-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: flex-end;
+      z-index: 150;
+    }
+
+    .setlist-drawer-overlay.active {
+      display: flex;
+    }
+
+    .setlist-drawer {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      background: #ffffff;
+      border-left: 1px solid var(--border-subtle);
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 12px;
+    }
+
+    .setlist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .open-all-sheets-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(250, 35, 59, 0.25);
+      background: var(--apple-pink-soft);
+      color: var(--apple-pink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .open-all-sheets-btn:hover {
+      background: rgba(250, 35, 59, 0.16);
+    }
+
+    .setlist-items {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setlist-item-card {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .setlist-item-info {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .setlist-item-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .setlist-item-title:hover {
+      color: var(--apple-pink);
+    }
+
+    .setlist-item-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .setlist-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .btn-pink-full {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: var(--apple-pink);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .btn-pink-full:hover {
+      background: var(--apple-pink-hover);
+    }
+
+    .btn-light-full {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-light-full:hover {
+      background: var(--pill-hover);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 160;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 100%;
+      max-width: 350px;
+      text-align: center;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.16);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .password-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      font-size: 16px;
+      text-align: center;
+      margin: 14px 0 8px;
+      outline: none;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .password-input:focus {
+      background: #ffffff;
+      border-color: var(--apple-pink);
+    }
+
+    .error-msg {
+      color: var(--apple-pink);
+      font-size: 12px;
+      display: none;
+      margin-bottom: 10px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-confirm {
+      background: var(--apple-pink);
+      color: #ffffff;
+    }
+
+    .pdf-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: #e8e8ed;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 200;
+    }
+
+    .pdf-modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .pdf-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pdf-title-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .wakelock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--apple-pink-soft);
+      color: var(--apple-pink);
+      border: 1px solid rgba(250, 35, 59, 0.25);
+      white-space: nowrap;
+    }
+
+    .wakelock-pill.fallback {
+      background: rgba(245, 158, 11, 0.12);
+      color: #b45309;
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+
+    .setlist-viewer-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .setlist-viewer-bar.active {
+      display: flex;
+    }
+
+    .setlist-viewer-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    .setlist-tab-btn {
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .setlist-tab-btn.active {
+      background: var(--apple-pink);
+      color: #ffffff;
+      border-color: var(--apple-pink);
+    }
+
+    .pdf-toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pdf-toolbar button {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 7px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pdf-toolbar button:hover {
+      background: var(--pill-hover);
+    }
+
+    .pdf-toolbar button.active-mode {
+      background: var(--apple-pink);
+      color: #ffffff;
+      border-color: var(--apple-pink);
+    }
+
+    .pdf-toolbar button.btn-close {
+      background: var(--apple-pink-soft);
+      color: var(--apple-pink);
+      border-color: rgba(250, 35, 59, 0.2);
+    }
+
+    .pdf-stage-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .pdf-container {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px 56px;
+      touch-action: pan-y;
+    }
+
+    @media (max-width: 640px) {
+      .pdf-container {
+        padding: 12px 44px;
+      }
+    }
+
+    .stage-side-nav-btn {
+      position: fixed;
+      top: 54%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 88px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-primary);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 210;
+    }
+
+    .stage-side-nav-btn:hover {
+      background: var(--apple-pink);
+      color: #ffffff;
+      border-color: var(--apple-pink);
+    }
+
+    .stage-side-nav-btn.prev { left: 8px; }
+    .stage-side-nav-btn.next { right: 8px; }
+
+    canvas {
+      max-width: 100%;
+      height: auto !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      border-radius: 6px;
+      background: white;
+    }
+
+    .scroll-top-btn {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      width: 42px;
+      height: 42px;
+      background: var(--apple-pink);
+      border: none;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(250, 35, 59, 0.28);
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
       transform: translateY(10px);
-      transition: all 0.3s ease;
-      z-index: 99;
+      transition: all 0.2s ease;
+      z-index: 80;
     }
+
     .scroll-top-btn.show {
       opacity: 1;
       pointer-events: auto;
       transform: translateY(0);
     }
-    .scroll-top-btn:hover {
-      background: var(--accent-color);
-      color: white;
-      border-color: var(--accent-color);
+
+    .loading-state, .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
     }
 
-    /* Modal Styling */
-    .modal-overlay {
-      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px);
-      display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 100;
+    .spinner {
+      font-size: 24px;
+      color: var(--apple-pink);
+      margin-bottom: 10px;
+      animation: spin 1s linear infinite;
     }
-    .modal-overlay.active { opacity: 1; pointer-events: auto; }
-    .modal { background: var(--modal-bg); border-radius: 20px; padding: 24px; width: 90%; max-width: 340px; text-align: center; box-shadow: var(--shadow-modal); border: 1px solid var(--card-border); }
-    .password-input { width: 100%; padding: 12px; border: 1px solid var(--pill-border); border-radius: var(--radius-md); font-size: 16px; text-align: center; margin: 14px 0; outline: none; background: var(--secondary-btn-bg); color: var(--text-main); }
-    .modal-buttons { display: flex; gap: 8px; }
-    .modal-btn { flex: 1; padding: 10px; border-radius: var(--radius-md); font-size: 14px; border: none; cursor: pointer; }
-    .btn-cancel { background: var(--secondary-btn-bg); color: var(--text-main); }
-    .btn-confirm { background: var(--accent-color); color: white; }
-    .error-msg { color: #ff3b30; font-size: 12px; display: none; margin-bottom: 10px; }
 
-    /* PDF Viewer */
-    .pdf-modal-overlay {
-      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(15px);
-      display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 200;
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
     }
-    .pdf-modal-overlay.active { opacity: 1; pointer-events: auto; }
-    .pdf-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: rgba(255, 255, 255, 0.1); color: white; }
-    .pdf-toolbar button { background: rgba(255, 255, 255, 0.2); border: none; color: white; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
-    .pdf-container { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 20px; }
-    canvas { max-width: 100%; height: auto !important; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 8px; background: white; }
-
-    .loading-state, .empty-state { text-align: center; padding: 60px 20px; grid-column: 1 / -1; color: var(--text-secondary); }
-    .spinner { font-size: 24px; margin-bottom: 12px; animation: spin 1s linear infinite; }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <header>
-      <h1>詩歌檢索庫</h1>
-    </header>
+  <div class="hero-banner">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <div class="library-badge-icon"><i class="fa-solid fa-music"></i></div>
+        <div class="hero-meta">
+          <div class="eyebrow">Worship Sheet Library</div>
+          <h1>詩歌檢索庫</h1>
+          <div class="sub-stats" id="countText">正在同步詩歌庫資料...</div>
+        </div>
+      </div>
 
-    <div class="search-wrapper">
-      <div class="search-box">
-        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input type="text" id="searchInput" placeholder="搜尋歌名、機構、Key、粵語或國語...">
-        <i class="fa-solid fa-circle-xmark clear-btn" id="clearSearchBtn" onclick="clearSearch()"></i>
-      </div>
-    </div>
-
-    <!-- 🏷️ 4行分類篩選容器 -->
-    <div class="filter-container">
-      <div class="filter-row-group">
-        <span class="filter-label">語言</span>
-        <div class="filter-pills-scroll" id="langPills"></div>
-      </div>
-      <div class="filter-row-group">
-        <span class="filter-label">調性</span>
-        <div class="filter-pills-scroll" id="keyPills"></div>
-      </div>
-      <div class="filter-row-group">
-        <span class="filter-label">機構</span>
-        <div class="filter-pills-scroll" id="artistPills"></div>
-      </div>
-      <div class="filter-row-group">
-        <span class="filter-label">快速</span>
-        <div class="filter-pills-scroll" id="actionPills"></div>
-      </div>
-    </div>
-
-    <div class="status-bar">
-      <span id="countText">正在同步 GitHub 與 Google 試算表...</span>
-    </div>
-
-    <div class="hymn-list" id="hymnList">
-      <div class="loading-state">
-        <i class="fa-solid fa-circle-notch spinner"></i>
-        <p>載入中...</p>
+      <div class="hero-actions">
+        <div id="authStatusBadge" class="unlock-badge" onclick="openPasswordModal('unlock_only', '解鎖詩歌檢索庫', '輸入一次密碼即可瀏覽與下載')">
+          <i class="fa-solid fa-lock"></i>
+          <span>點擊解鎖樂譜</span>
+        </div>
+        <button class="setlist-trigger-btn" onclick="toggleSetlistDrawer(true)">
+          <i class="fa-solid fa-list-check"></i>
+          <span>歌單</span>
+          <span id="setlistCountBadge">(0)</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ⬆️ 返回頂部浮動按鈕 -->
-  <button class="scroll-top-btn" id="scrollTopBtn" onclick="scrollToTop()" title="返回頂部">
+  <div class="workspace-layout">
+    <aside class="sidebar-panel">
+      <div>
+        <div class="sidebar-section-title"><span>搜尋詩歌</span></div>
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="searchInput" placeholder="歌名、機構、Key 或語言...">
+          <i class="fa-solid fa-circle-xmark clear-btn" id="clearSearchBtn" onclick="clearSearch()"></i>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-group-label">排序方式</span>
+        <select id="sidebarSortSelect" class="sort-select" onchange="changeSort(this.value)">
+          <option value="count">使用次數（最多優先）</option>
+          <option value="recent">最近使用（最新優先）</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-group-label">快速檢視</span>
+        <div class="pills-wrap">
+          <button class="pill" id="favQuickBtn" onclick="toggleFilter('FAV')">
+            <i class="fa-solid fa-heart" style="color: var(--apple-pink);"></i> 已收藏
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-group-label">語言</span>
+        <div class="pills-wrap" id="langPills"></div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-group-label">調性</span>
+        <div class="pills-wrap" id="keyPills"></div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-group-label">機構</span>
+        <div class="pills-wrap" id="artistPills"></div>
+      </div>
+
+      <div class="recent-viewed-box">
+        <div class="sidebar-section-title">
+          <span><i class="fa-regular fa-clock" style="margin-right:4px;"></i> 最近瀏覽</span>
+          <button onclick="clearRecentViewed()" style="background:none;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;">清除</button>
+        </div>
+        <div class="recent-viewed-list" id="recentViewedContainer"></div>
+      </div>
+
+      <button class="reset-link-btn" onclick="toggleFilter('ALL')">
+        <i class="fa-solid fa-rotate-left"></i> 重設所有搜尋與篩選
+      </button>
+    </aside>
+
+    <main class="tracklist-card">
+      <div class="tracklist-bar">
+        <span class="tracklist-bar-label">排序：</span>
+        <div class="inline-sort-pills">
+          <button class="sort-chip active" id="sortChip-count" onclick="changeSort('count')">使用次數</button>
+          <button class="sort-chip" id="sortChip-recent" onclick="changeSort('recent')">最近使用</button>
+        </div>
+      </div>
+
+      <div class="tracklist-header">
+        <div>詩歌 / 機構</div>
+        <div>語言</div>
+        <div>使用紀錄</div>
+        <div style="text-align:right;">操作</div>
+      </div>
+
+      <div class="hymn-list" id="hymnList">
+        <div class="loading-state">
+          <i class="fa-solid fa-circle-notch spinner"></i>
+          <p>正在同步 GitHub 樂譜與使用紀錄...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="setlist-drawer-overlay" id="setlistDrawerOverlay" onclick="if(event.target.id==='setlistDrawerOverlay') toggleSetlistDrawer(false)">
+    <div class="setlist-drawer">
+      <div class="setlist-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">歌單暫存區</h3>
+          <p style="font-size:12px; color:var(--text-secondary);">調整順序、全部開啟看譜、複製或一鍵下載</p>
+        </div>
+        <button class="icon-btn" onclick="toggleSetlistDrawer(false)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <button class="open-all-sheets-btn" onclick="openSetlistAtIndex(0)">
+        <i class="fa-solid fa-book-open"></i> 全部開啟看譜（歌單連續切換）
+      </button>
+
+      <div class="setlist-items" id="setlistItemsContainer"></div>
+
+      <div class="setlist-footer">
+        <button class="btn-pink-full" id="copySetlistBtn" onclick="copySetlistText()">
+          <i class="fa-regular fa-copy"></i> 複製純文字歌單
+        </button>
+        <button class="btn-light-full" id="batchDownloadBtn" onclick="batchDownloadSetlist()">
+          <i class="fa-solid fa-download"></i> 一鍵下載歌單樂譜
+        </button>
+        <button class="btn-light-full" onclick="setlist = []; saveSetlist();">清空歌單</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="scroll-top-btn" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="返回頂部">
     <i class="fa-solid fa-arrow-up"></i>
   </button>
 
-  <!-- Password Modal -->
   <div class="modal-overlay" id="modalOverlay">
     <div class="modal">
-      <h3 id="modalTitle" style="font-size:18px;">輸入密碼</h3>
+      <h3 id="modalTitle" style="font-size:18px; font-weight:700;">輸入樂譜密碼</h3>
       <p id="modalFileName" style="font-size:13px; color:var(--text-secondary); margin-top:4px;">樂譜檔名</p>
       <input type="password" id="passwordInput" class="password-input" placeholder="請輸入密碼">
+      <p style="font-size:11px; color:var(--text-muted);">驗證一次後，本次瀏覽期間無需再次輸入</p>
       <div class="error-msg" id="errorMsg">密碼錯誤，請再試一次</div>
       <div class="modal-buttons">
         <button class="modal-btn btn-cancel" onclick="closeModal()">取消</button>
-        <button class="modal-btn btn-confirm" id="modalConfirmBtn" onclick="verifyAndExecute()">確認</button>
+        <button class="modal-btn btn-confirm" onclick="verifyAndExecute()">確認</button>
       </div>
     </div>
   </div>
 
-  <!-- PDF Preview Modal -->
   <div class="pdf-modal-overlay" id="pdfModalOverlay">
     <div class="pdf-toolbar">
-      <span id="pdfTitleDisplay" style="font-size: 14px; font-weight: 600;">樂譜預覽</span>
-      <div>
-        <button onclick="changePage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-        <span id="pageNumDisplay" style="margin: 0 8px; font-size:13px;">1 / 1</span>
-        <button onclick="changePage(1)"><i class="fa-solid fa-chevron-right"></i></button>
-        <button onclick="closePdfViewer()" style="margin-left: 12px; background: #ff3b30;">關閉</button>
+      <div class="pdf-title-area">
+        <span id="pdfTitleDisplay" style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">樂譜預覽</span>
+        <span id="wakeLockStatus" class="wakelock-pill fallback">
+          <i class="fa-solid fa-mobile-screen"></i> 螢幕防休眠檢查中
+        </span>
+      </div>
+
+      <div class="pdf-toolbar-controls">
+        <button onclick="changePage(-1)" title="上一頁"><i class="fa-solid fa-chevron-left"></i></button>
+        <span id="pageNumDisplay" style="font-size:12px; font-variant-numeric: tabular-nums; padding:0 4px;">1 / 1</span>
+        <button onclick="changePage(1)" title="下一頁"><i class="fa-solid fa-chevron-right"></i></button>
+        <button onclick="adjustZoom(-0.25)" title="縮小"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+        <button onclick="adjustZoom(0.25)" title="放大"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+        <button id="stageFullscreenBtn" onclick="toggleStageFullscreen()" title="台上全螢幕看譜模式">
+          <i class="fa-solid fa-expand"></i> 全螢幕看譜
+        </button>
+        <button onclick="triggerPdfDownload(selectedPdfUrl, selectedFileName)" title="下載 PDF"><i class="fa-solid fa-download"></i></button>
+        <button class="btn-close" onclick="closePdfViewer()">關閉</button>
       </div>
     </div>
-    <div class="pdf-container">
-      <canvas id="pdfCanvas"></canvas>
+
+    <div class="setlist-viewer-bar" id="setlistViewerBar">
+      <button class="setlist-tab-btn" onclick="switchSetlistSong(-1)"><i class="fa-solid fa-backward-step"></i> 上一首</button>
+      <div class="setlist-viewer-tabs" id="setlistViewerTabs"></div>
+      <button class="setlist-tab-btn" onclick="switchSetlistSong(1)">下一首 <i class="fa-solid fa-forward-step"></i></button>
+    </div>
+
+    <div class="pdf-stage-body">
+      <button class="stage-side-nav-btn prev" onclick="changePage(-1)" title="上一頁"><i class="fa-solid fa-chevron-left"></i></button>
+      <div class="pdf-container" id="pdfSwipeContainer">
+        <canvas id="pdfCanvas"></canvas>
+      </div>
+      <button class="stage-side-nav-btn next" onclick="changePage(1)" title="下一頁"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
   </div>
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    // --------------------------------------------------
-    // ⚙️ 設定區
-    // --------------------------------------------------
     const CONFIG = {
-      GITHUB_USERNAME: 'hkcccly',   
-      GITHUB_REPO: 'hymn-library',             
-      PDF_FOLDER: 'sheets',                     
-      DOWNLOAD_PASSWORD: '26923386',             
+      GITHUB_USERNAME: 'hkcccly',
+      GITHUB_REPO: 'hymn-library',
+      PDF_FOLDER: 'sheets',
+      DOWNLOAD_PASSWORD: '26923386',
       GOOGLE_SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/1OmrNov8LfPHfW23VBFASrwtrwnM9IH355sJ3hBHelEo/export?format=csv'
     };
 
-    let hymnsData = [];
-    let favorites = JSON.parse(localStorage.getItem('hymn_favorites') || '[]');
+    const STORAGE_KEYS = {
+      AUTH: 'hymn_library_unlocked_v1',
+      FAV: 'hymn_favorites',
+      SETLIST: 'hymn_sunday_setlist_v2',
+      RECENT: 'hymn_recent_viewed_v1'
+    };
 
-    let selectedLangs = new Set();
-    let selectedKeys = new Set();
-    let selectedArtists = new Set();
+    let hymnsData = [];
+    let favorites = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAV) || '[]');
+    let setlist = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETLIST) || '[]');
+    let recentViewed = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT) || '[]');
+    let isUnlocked = sessionStorage.getItem(STORAGE_KEYS.AUTH) === 'true';
+
+    let currentSort = 'count';
+    const filters = { lang: new Set(), key: new Set(), artist: new Set() };
     let onlyFavorites = false;
+    let sheetSyncFailed = false;
 
     let selectedPdfUrl = '';
     let selectedFileName = '';
     let currentAction = 'preview';
+    let pendingHymnMeta = null;
+    let activeSetlistIndex = null;
+
     let pdfDoc = null;
     let pageNum = 1;
+    let currentScale = 1.5;
+    let isRenderingPage = false;
+    let pendingPageNum = null;
+    let wakeLockSentinel = null;
+    let touchStartX = 0;
+    let touchStartY = 0;
 
-    function normalizeTitle(str) {
-      if (!str) return '';
-      return str.toLowerCase()
-                .replace(/[\s\u3000\-_.,()（）「」『』]/g, '')
-                .trim();
-    }
-
-    // 🔠 調性格式化：首字大階，其餘細階（例如 AB -> Ab, bb -> Bb, C# -> C#）
-    function formatKey(keyStr) {
+    const escapeHtml = str => str ? String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])) : '';
+    const escapeAttr = str => str ? String(str).replace(/'/g, '&#39;').replace(/"/g, '&quot;') : '';
+    const normalizeTitle = str => str ? String(str).toLowerCase().replace(/[\s\u3000\-_.,()（）「」『』【】\[\]:：;；'"`~～·•/\\]/g, '').trim() : '';
+    const formatKey = keyStr => {
       if (!keyStr || keyStr === 'N/A') return 'N/A';
-      const trimmed = keyStr.trim();
-      if (trimmed.length === 0) return 'N/A';
-      return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+      const t = keyStr.trim();
+      return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : 'N/A';
+    };
+
+    function updateAuthUI() {
+      const badge = document.getElementById('authStatusBadge');
+      badge.classList.toggle('unlocked', isUnlocked);
+      badge.innerHTML = isUnlocked
+        ? `<i class="fa-solid fa-lock-open"></i><span>已解鎖樂譜</span>`
+        : `<i class="fa-solid fa-lock"></i><span>點擊解鎖樂譜</span>`;
     }
 
-    // 📅 專業級穩健日期解析（支援 YYYY-MM-DD、YYYY/MM/DD、DD/MM/YYYY、Excel 序號等）
+    function buildExportCsvUrl(rawUrl) {
+      if (!rawUrl) return '';
+      const match = String(rawUrl).trim().match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!match) return String(rawUrl).trim();
+      const gidMatch = String(rawUrl).match(/[?&]gid=(\d+)/);
+      return `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv${gidMatch ? `&gid=${gidMatch[1]}` : ''}`;
+    }
+
     function parseDateToTime(dateStr) {
       if (!dateStr) return 0;
-      const cleanStr = dateStr.trim().replace(/['"]/g, '');
-      if (!cleanStr || cleanStr === '崇拜日期' || cleanStr === '日期') return 0;
-      
-      if (/^\d{5}$/.test(cleanStr)) {
-        const excelDate = parseInt(cleanStr, 10);
-        const dateObj = new Date((excelDate - (25567 + 2)) * 86400 * 1000);
-        return dateObj.getTime();
+      const cleanStr = String(dateStr).trim().replace(/['"]/g, '');
+      if (!cleanStr || ['崇拜日期', '日期', '時間戳記', 'timestamp'].includes(cleanStr.toLowerCase())) return 0;
+      if (/^\d{5}(\.\d+)?$/.test(cleanStr)) {
+        return new Date((parseFloat(cleanStr) - (25567 + 2)) * 86400 * 1000).getTime();
       }
-
-      const parts = cleanStr.split(/[\/\-\.]/);
+      const parts = cleanStr.split(/\s+/)[0].split(/[\/\-\.]/);
       if (parts.length === 3) {
-        let n0 = parseInt(parts[0], 10);
-        let n1 = parseInt(parts[1], 10);
-        let n2 = parseInt(parts[2], 10);
-
-        if (isNaN(n0) || isNaN(n1) || isNaN(n2)) return 0;
-
-        let year, month, day;
-        if (n0 > 31) {
-          year = n0;
-          month = n1 - 1;
-          day = n2;
-        } else if (n2 > 31) {
-          day = n0;
-          month = n1 - 1;
-          year = n2;
-        } else {
-          day = n0;
-          month = n1 - 1;
-          year = n2 < 100 ? 2000 + n2 : n2;
-        }
+        const [n0, n1, n2] = parts.map(v => parseInt(v, 10));
+        if ([n0, n1, n2].some(Number.isNaN)) return 0;
+        const [year, month, day] = n0 > 31
+          ? [n0, n1 - 1, n2]
+          : n2 > 31
+            ? [n2, n1 - 1, n0]
+            : [n2 < 100 ? 2000 + n2 : n2, n1 - 1, n0];
         const d = new Date(year, month, day);
-        return isNaN(d.getTime()) ? 0 : d.getTime();
+        return Number.isNaN(d.getTime()) ? 0 : d.getTime();
       }
-
       const t = new Date(cleanStr).getTime();
-      return isNaN(t) ? 0 : t;
+      return Number.isNaN(t) ? 0 : t;
     }
 
-    // 📊 強固的 CSV 解析器（正確處理引號與逗號）
     function parseCSV(text) {
-      const lines = text.split(/\r\n|\n/);
-      const result = [];
-      for (let line of lines) {
-        if (!line.trim()) continue;
+      return String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter(l => l.trim()).map(line => {
         const row = [];
-        let inQuotes = false;
-        let entry = '';
+        let inQuotes = false, entry = '';
         for (let i = 0; i < line.length; i++) {
-          let char = line[i];
-          if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { entry += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === ',' && !inQuotes) {
             row.push(entry.trim().replace(/^["']|["']$/g, ''));
             entry = '';
-          } else {
-            entry += char;
-          }
+          } else entry += ch;
         }
         row.push(entry.trim().replace(/^["']|["']$/g, ''));
-        result.push(row);
-      }
-      return result;
+        return row;
+      });
     }
 
-    async function initApp() {
+    async function fetchGoogleSheetStats(rawCsvUrl) {
+      sheetSyncFailed = false;
+      const exportUrl = buildExportCsvUrl(rawCsvUrl);
+      if (!exportUrl) { sheetSyncFailed = true; return {}; }
       try {
-        const sheetStats = await fetchGoogleSheetStats(CONFIG.GOOGLE_SHEET_CSV_URL);
-        const githubFiles = await fetchGitHubFilesRecursive(CONFIG.PDF_FOLDER);
+        const res = await fetch(exportUrl);
+        if (!res.ok) { sheetSyncFailed = true; return {}; }
+        const text = await res.text();
+        if (!text || /^\s*<!doctype html>|<html[\s>]/i.test(text)) { sheetSyncFailed = true; return {}; }
 
-        hymnsData = githubFiles.map(file => {
-          const rawName = file.name.replace('.pdf', '');
-          const parts = rawName.split('_');
-          
-          const artist = parts[0] || '未知機構';
-          const title = parts[1] || rawName;
-          const rawKey = parts[2] ? parts[2] : 'N/A';
-          const key = formatKey(rawKey);
-          const language = file.langFolder || '未分類';
-          
-          const cleanTitleKey = normalizeTitle(title);
-          const stat = sheetStats[cleanTitleKey] || { count: 0, lastDate: '未曾記錄' };
-
-          return {
-            id: file.path,
-            artist: artist,
-            title: title,
-            key: key,
-            language: language,
-            downloadUrl: file.download_url,
-            fileName: file.name,
-            singCount: stat.count,
-            lastSung: stat.lastDate
-          };
-        });
-
-        generateFilterPills();
-        renderHymns();
-
-      } catch (error) {
-        console.error("初始化錯誤:", error);
-        document.getElementById('hymnList').innerHTML = `
-          <div class="empty-state">
-            <i class="fa-solid fa-triangle-exclamation" style="font-size:32px; margin-bottom:12px;"></i>
-            <p>資料載入失敗，請確認 GitHub 設定與 Google 試算表已公開。</p>
-          </div>
-        `;
-        document.getElementById('countText').innerText = '載入失敗';
-      }
-    }
-
-    async function fetchGoogleSheetStats(csvUrl) {
-      if (!csvUrl) return {};
-      try {
-        const response = await fetch(csvUrl);
-        const text = await response.text();
         const rows = parseCSV(text);
         const stats = {};
-
         for (let i = 1; i < rows.length; i++) {
           const cols = rows[i];
-          if (cols.length >= 2) {
-            const date = cols[0] ? cols[0].trim().replace(/['"]/g, '') : '';
-            if (!date || date === '崇拜日期' || date === '日期') continue;
-            
-            const currentTime = parseDateToTime(date);
+          if (!cols || !cols.length) continue;
 
-            for (let j = 2; j < cols.length; j++) {
-              const rawTitle = cols[j] ? cols[j].trim().replace(/['"]/g, '') : '';
-              if (!rawTitle) continue;
+          let rowDateStr = '', rowTimeVal = 0;
+          for (let c = 0; c < Math.min(cols.length, 3); c++) {
+            const candidate = (cols[c] || '').trim().replace(/['"]/g, '');
+            const parsed = parseDateToTime(candidate);
+            if (parsed > 0) { rowTimeVal = parsed; rowDateStr = candidate.split(/\s+/)[0]; break; }
+          }
 
-              const titleKey = normalizeTitle(rawTitle);
+          for (let j = 1; j < cols.length; j++) {
+            const rawTitle = (cols[j] || '').trim().replace(/['"]/g, '');
+            if (!rawTitle || parseDateToTime(rawTitle) > 0) continue;
+            const titleKey = normalizeTitle(rawTitle);
+            if (!titleKey) continue;
 
-              if (!stats[titleKey]) {
-                stats[titleKey] = { count: 0, lastDate: date, timeVal: currentTime };
-              }
-              stats[titleKey].count++;
-              
-              if (currentTime >= stats[titleKey].timeVal) {
-                stats[titleKey].timeVal = currentTime;
-                stats[titleKey].lastDate = date;
-              }
+            if (!stats[titleKey]) stats[titleKey] = { count: 0, lastDate: rowDateStr || '未曾記錄', timeVal: rowTimeVal };
+            stats[titleKey].count += 1;
+            if (rowTimeVal > stats[titleKey].timeVal) {
+              stats[titleKey].timeVal = rowTimeVal;
+              if (rowDateStr) stats[titleKey].lastDate = rowDateStr;
+            } else if (rowDateStr && stats[titleKey].lastDate === '未曾記錄') {
+              stats[titleKey].lastDate = rowDateStr;
             }
           }
         }
         return stats;
-      } catch (e) {
-        console.warn('無法讀取試算表', e);
+      } catch {
+        sheetSyncFailed = true;
         return {};
       }
     }
 
     async function fetchGitHubFilesRecursive(folderPath) {
-      const apiUrl = `https://api.github.com/repos/${CONFIG.GITHUB_USERNAME}/${CONFIG.GITHUB_REPO}/contents/${folderPath}`;
-      const response = await fetch(apiUrl);
-      if (!response.ok) throw new Error('無法存取 GitHub API');
-      const items = await response.json();
-      
-      let allFiles = [];
+      const res = await fetch(`https://api.github.com/repos/${CONFIG.GITHUB_USERNAME}/${CONFIG.GITHUB_REPO}/contents/${folderPath}`);
+      if (!res.ok) throw new Error('無法存取 GitHub API');
+      const items = await res.json();
+      const files = [];
 
       for (const item of items) {
         if (item.type === 'dir') {
-          const subFilesResponse = await fetch(item.url);
-          if (subFilesResponse.ok) {
-            const subItems = await subFilesResponse.json();
-            const pdfs = subItems
-              .filter(f => f.name.toLowerCase().endsWith('.pdf'))
-              .map(f => ({ ...f, langFolder: item.name }));
-            allFiles = allFiles.concat(pdfs);
+          const subRes = await fetch(item.url);
+          if (subRes.ok) {
+            const subItems = await subRes.json();
+            subItems.filter(f => f.name.toLowerCase().endsWith('.pdf')).forEach(f => files.push({ ...f, langFolder: item.name }));
           }
         } else if (item.type === 'file' && item.name.toLowerCase().endsWith('.pdf')) {
-          allFiles.push({ ...item, langFolder: '未分類' });
+          files.push({ ...item, langFolder: '未分類' });
         }
       }
+      return files;
+    }
 
-      return allFiles;
+    async function initApp() {
+      updateAuthUI();
+      updateSetlistBadge();
+      renderRecentViewed();
+      try {
+        const [sheetStats, githubFiles] = await Promise.all([
+          fetchGoogleSheetStats(CONFIG.GOOGLE_SHEET_CSV_URL),
+          fetchGitHubFilesRecursive(CONFIG.PDF_FOLDER)
+        ]);
+
+        hymnsData = githubFiles.map(file => {
+          const rawName = file.name.replace(/\.pdf$/i, '');
+          const [artist = '未知機構', title = rawName, rawKey = 'N/A'] = rawName.split('_');
+          const stat = sheetStats[normalizeTitle(title)] || sheetStats[normalizeTitle(rawName)] || { count: 0, lastDate: '未曾記錄', timeVal: 0 };
+          return {
+            id: file.path,
+            artist,
+            title,
+            key: formatKey(rawKey),
+            language: file.langFolder || '未分類',
+            downloadUrl: file.download_url,
+            fileName: file.name,
+            singCount: Number(stat.count) || 0,
+            lastSung: stat.lastDate || '未曾記錄',
+            lastTimeVal: Number(stat.timeVal) || 0
+          };
+        });
+
+        const validIds = new Set(hymnsData.map(h => h.id));
+        setlist = setlist.filter(s => validIds.has(s.id));
+        localStorage.setItem(STORAGE_KEYS.SETLIST, JSON.stringify(setlist));
+        updateSetlistBadge();
+        generateFilterPills();
+        renderHymns();
+      } catch {
+        document.getElementById('hymnList').innerHTML = `<div class="empty-state"><p>資料載入失敗，請確認 GitHub 設定與 Google 試算表已公開。</p></div>`;
+        document.getElementById('countText').innerText = '載入失敗';
+      }
+    }
+
+    function changeSort(sortType) {
+      currentSort = sortType;
+      document.getElementById('sidebarSortSelect').value = sortType;
+      ['count', 'recent'].forEach(k => document.getElementById(`sortChip-${k}`)?.classList.toggle('active', k === sortType));
+      renderHymns();
     }
 
     function generateFilterPills() {
-      // 💡 修正語言排序：強制讓「粵語」排在最前面，其餘（如國語等）按字母排序
-      const languages = [...new Set(hymnsData.map(h => h.language))].sort((a, b) => {
-        if (a === '粵語') return -1;
-        if (b === '粵語') return 1;
-        return a.localeCompare(b);
-      });
-
+      const langs = [...new Set(hymnsData.map(h => h.language))].sort((a, b) => a === '粵語' ? -1 : b === '粵語' ? 1 : a.localeCompare(b, 'zh-Hant'));
       const keys = [...new Set(hymnsData.map(h => h.key).filter(k => k !== 'N/A'))].sort();
-      const artists = [...new Set(hymnsData.map(h => h.artist).filter(a => a !== '未知機構'))].sort();
+      const artists = [...new Set(hymnsData.map(h => h.artist).filter(a => a !== '未知機構'))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
 
-      const allActive = selectedLangs.size === 0 && selectedKeys.size === 0 && selectedArtists.size === 0 && !onlyFavorites;
-      document.getElementById('actionPills').innerHTML = `
-        <button class="pill ${allActive ? 'active' : ''}" onclick="toggleFilter('ALL')"><i class="fa-solid fa-border-all"></i> 全部</button>
-        <button class="pill ${onlyFavorites ? 'active' : ''}" onclick="toggleFilter('FAV')"><i class="fa-solid fa-heart" style="color:#ff3b30;"></i> 已收藏</button>
-      `;
-
-      let langHtml = '';
-      languages.forEach(l => {
-        const isActive = selectedLangs.has(l);
-        langHtml += `<button class="pill ${isActive ? 'active' : ''}" onclick="toggleFilter('LANG', '${escapeHtml(l)}')">${escapeHtml(l)}</button>`;
-      });
-      document.getElementById('langPills').innerHTML = langHtml;
-
-      let keyHtml = '';
-      keys.forEach(k => {
-        const isActive = selectedKeys.has(k);
-        keyHtml += `<button class="pill ${isActive ? 'active' : ''}" onclick="toggleFilter('KEY', '${k}')">Key: ${k}</button>`;
-      });
-      document.getElementById('keyPills').innerHTML = keyHtml;
-
-      let artistHtml = '';
-      artists.forEach(a => {
-        const isActive = selectedArtists.has(a);
-        artistHtml += `<button class="pill ${isActive ? 'active' : ''}" onclick="toggleFilter('ARTIST', '${escapeHtml(a)}')">${escapeHtml(a)}</button>`;
-      });
-      document.getElementById('artistPills').innerHTML = artistHtml;
+      document.getElementById('favQuickBtn').classList.toggle('active', onlyFavorites);
+      const renderGroup = (elId, list, type, set) => {
+        document.getElementById(elId).innerHTML = list.map(v =>
+          `<button class="pill ${set.has(v) ? 'active' : ''}" onclick="toggleFilter('${type}', '${escapeAttr(v)}')">${escapeHtml(v)}</button>`
+        ).join('');
+      };
+      renderGroup('langPills', langs, 'lang', filters.lang);
+      renderGroup('keyPills', keys, 'key', filters.key);
+      renderGroup('artistPills', artists, 'artist', filters.artist);
     }
 
     function toggleFilter(type, value) {
       if (type === 'ALL') {
-        selectedLangs.clear();
-        selectedKeys.clear();
-        selectedArtists.clear();
-        onlyFavorites = false;
+        filters.lang.clear(); filters.key.clear(); filters.artist.clear(); onlyFavorites = false;
       } else if (type === 'FAV') {
         onlyFavorites = !onlyFavorites;
-      } else if (type === 'LANG') {
-        if (selectedLangs.has(value)) selectedLangs.delete(value);
-        else selectedLangs.add(value);
-      } else if (type === 'KEY') {
-        if (selectedKeys.has(value)) selectedKeys.delete(value);
-        else selectedKeys.add(value);
-      } else if (type === 'ARTIST') {
-        if (selectedArtists.has(value)) selectedArtists.delete(value);
-        else selectedArtists.add(value);
+      } else if (filters[type]) {
+        filters[type].has(value) ? filters[type].delete(value) : filters[type].add(value);
       }
       generateFilterPills();
       renderHymns();
     }
 
+    function searchOnYouTube(id) {
+      const h = hymnsData.find(x => x.id === id);
+      if (!h) return;
+      const q = `${h.artist !== '未知機構' ? h.artist : ''} ${h.title}`.trim();
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+    }
+
     function renderHymns() {
       const container = document.getElementById('hymnList');
       const query = document.getElementById('searchInput').value.toLowerCase().trim();
-
       document.getElementById('clearSearchBtn').style.display = query ? 'block' : 'none';
 
-      let filtered = hymnsData.filter(item => {
-        const matchesQuery = 
-          item.title.toLowerCase().includes(query) ||
-          item.artist.toLowerCase().includes(query) ||
-          item.key.toLowerCase().includes(query) ||
-          item.language.toLowerCase().includes(query);
+      const filtered = hymnsData.filter(item =>
+        (!query || [item.title, item.artist, item.key, item.language].some(f => f.toLowerCase().includes(query))) &&
+        (!filters.lang.size || filters.lang.has(item.language)) &&
+        (!filters.key.size || filters.key.has(item.key)) &&
+        (!filters.artist.size || filters.artist.has(item.artist)) &&
+        (!onlyFavorites || favorites.includes(item.id))
+      ).sort((a, b) => currentSort === 'recent'
+        ? (b.lastTimeVal - a.lastTimeVal || b.singCount - a.singCount)
+        : (b.singCount - a.singCount || b.lastTimeVal - a.lastTimeVal)
+      );
 
-        const matchesLang = selectedLangs.size === 0 || selectedLangs.has(item.language);
-        const matchesKey = selectedKeys.size === 0 || selectedKeys.has(item.key);
-        const matchesArtist = selectedArtists.size === 0 || selectedArtists.has(item.artist);
-        const matchesFav = !onlyFavorites || favorites.includes(item.id);
+      document.getElementById('countText').innerText = sheetSyncFailed
+        ? `共 ${filtered.length} 首樂譜 • 使用紀錄未能同步（請確認 Google 試算表已設為公開可檢視）`
+        : `共 ${filtered.length} 首樂譜`;
 
-        return matchesQuery && matchesLang && matchesKey && matchesArtist && matchesFav;
-      });
-
-      document.getElementById('countText').innerText = `共找到 ${filtered.length} 首詩歌譜`;
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="empty-state"><p>沒有找到符合條件的詩歌譜</p></div>`;
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-state"><p>找不到符合條件的詩歌</p></div>`;
         return;
       }
 
       container.innerHTML = filtered.map(item => {
         const isFav = favorites.includes(item.id);
+        const inSet = setlist.some(s => s.id === item.id);
+        const sid = escapeAttr(item.id);
         return `
-          <div class="hymn-card">
-            <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${escapeHtml(item.id)}', this)">
-              <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
-            </button>
-            <div>
-              <div class="card-header-row">
-                <span class="artist-tag">${escapeHtml(item.artist)}</span>
-                <div class="card-badges">
-                  ${item.language !== '未分類' ? `<span class="lang-badge">${escapeHtml(item.language)}</span>` : ''}
-                  <span class="key-badge">Key: ${escapeHtml(item.key)}</span>
+          <div class="track-row">
+            <div class="track-main-info">
+              <div class="key-badge-box">${escapeHtml(item.key)}</div>
+              <div class="track-text">
+                <div class="hymn-title" onclick="openSingleHymn('${sid}', 'preview')">${escapeHtml(item.title)}</div>
+                <div class="track-sub-meta">
+                  <span>${escapeHtml(item.artist)}</span>
+                  <span class="mobile-meta-inline">${item.language !== '未分類' ? `• ${escapeHtml(item.language)}` : ''} • 使用 ${item.singCount} 次</span>
                 </div>
               </div>
-              <div class="hymn-title">${escapeHtml(item.title)}</div>
-              
-              <div class="stats-info">
-                <span><i class="fa-solid fa-rotate-right" style="color:var(--accent-color);"></i> 唱過: <b>${item.singCount}</b> 次</span>
-                <span><i class="fa-regular fa-calendar"></i> 上次: <b>${escapeHtml(item.lastSung)}</b></span>
-              </div>
             </div>
-
-            <div class="btn-group">
-              <button class="action-btn view-btn" onclick="openModal('preview', '${item.downloadUrl}', '${escapeHtml(item.title)}', '${item.fileName}')">
-                <i class="fa-regular fa-eye"></i> 檢視
-              </button>
-              <button class="action-btn download-btn" onclick="openModal('download', '${item.downloadUrl}', '${escapeHtml(item.title)}', '${item.fileName}')">
-                <i class="fa-solid fa-arrow-down-to-line"></i> 下載
-              </button>
+            <div class="track-lang-col"><span class="lang-chip">${item.language !== '未分類' ? escapeHtml(item.language) : '-'}</span></div>
+            <div class="track-stats-col"><span>使用 <b>${item.singCount}</b> 次</span><span style="font-size:11px;">最近: ${escapeHtml(item.lastSung)}</span></div>
+            <div class="track-actions">
+              <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
+              <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFav('${sid}', this)" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
+              <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlistItem('${sid}')" title="${inSet ? '移出歌單' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
+              <button class="icon-btn" onclick="openSingleHymn('${sid}', 'download')" title="下載樂譜"><i class="fa-solid fa-arrow-down-to-line"></i></button>
+              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}', 'preview')">看譜</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function toggleFav(id, btn) {
-      if (favorites.includes(id)) {
-        favorites = favorites.filter(favId => favId !== id);
-      } else {
-        favorites.push(id);
-      }
-      localStorage.setItem('hymn_favorites', JSON.stringify(favorites));
-      
-      const icon = btn.querySelector('i');
-      const isFav = favorites.includes(id);
-      btn.classList.toggle('active', isFav);
-      icon.className = `${isFav ? 'fa-solid' : 'fa-regular'} fa-heart`;
-
-      if (onlyFavorites) {
-        renderHymns();
-      }
+    function openSingleHymn(id, action) {
+      const h = hymnsData.find(x => x.id === id) || recentViewed.find(x => x.id === id);
+      if (!h) return;
+      activeSetlistIndex = null;
+      updateSetlistViewerBar();
+      handleProtectedAction(action, h.downloadUrl, h.title, h.fileName, h);
     }
 
-    window.addEventListener('scroll', () => {
-      const btn = document.getElementById('scrollTopBtn');
-      if (window.scrollY > 300) {
-        btn.classList.add('show');
-      } else {
-        btn.classList.remove('show');
-      }
-    });
-
-    function scrollToTop() {
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
+    function recordRecentViewed(h) {
+      if (!h || !h.id) return;
+      recentViewed = [
+        { id: h.id, title: h.title, artist: h.artist || '未知機構', key: h.key || 'N/A', downloadUrl: h.downloadUrl, fileName: h.fileName },
+        ...recentViewed.filter(x => x.id !== h.id)
+      ].slice(0, 8);
+      localStorage.setItem(STORAGE_KEYS.RECENT, JSON.stringify(recentViewed));
+      renderRecentViewed();
     }
 
-    document.getElementById('searchInput').addEventListener('input', renderHymns);
+    function renderRecentViewed() {
+      const container = document.getElementById('recentViewedContainer');
+      if (!recentViewed.length) {
+        container.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">尚未有看譜紀錄</div>`;
+        return;
+      }
+      container.innerHTML = recentViewed.map(item => `
+        <div class="recent-viewed-item" onclick="openSingleHymn('${escapeAttr(item.id)}', 'preview')">
+          <span class="recent-viewed-title">${escapeHtml(item.title)}</span>
+          <span class="recent-viewed-key">${escapeHtml(item.key)}</span>
+        </div>
+      `).join('');
+    }
 
-    function clearSearch() {
-      document.getElementById('searchInput').value = '';
+    function clearRecentViewed() {
+      recentViewed = [];
+      localStorage.removeItem(STORAGE_KEYS.RECENT);
+      renderRecentViewed();
+    }
+
+    function saveSetlist() {
+      localStorage.setItem(STORAGE_KEYS.SETLIST, JSON.stringify(setlist));
+      updateSetlistBadge();
       renderHymns();
-      document.getElementById('searchInput').focus();
+      renderSetlistItems();
     }
 
-    function openModal(action, url, title, fileName) {
+    function updateSetlistBadge() {
+      document.getElementById('setlistCountBadge').innerText = `(${setlist.length})`;
+    }
+
+    function toggleSetlistItem(id) {
+      const idx = setlist.findIndex(x => x.id === id);
+      if (idx >= 0) setlist.splice(idx, 1);
+      else {
+        const h = hymnsData.find(x => x.id === id);
+        if (!h) return;
+        setlist.push({ id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName });
+      }
+      saveSetlist();
+    }
+
+    function moveSetlistItem(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= setlist.length) return;
+      [setlist[idx], setlist[target]] = [setlist[target], setlist[idx]];
+      saveSetlist();
+    }
+
+    function toggleSetlistDrawer(show) {
+      if (show) renderSetlistItems();
+      document.getElementById('setlistDrawerOverlay').classList.toggle('active', show);
+    }
+
+    function renderSetlistItems() {
+      const container = document.getElementById('setlistItemsContainer');
+      if (!setlist.length) {
+        container.innerHTML = `<div class="empty-state"><p>尚未加入任何詩歌，點擊列表中的「+」即可加入歌單。</p></div>`;
+        return;
+      }
+      container.innerHTML = setlist.map((item, idx) => `
+        <div class="setlist-item-card">
+          <div class="setlist-item-info" onclick="openSetlistAtIndex(${idx})">
+            <div class="setlist-item-title">${idx + 1}. ${escapeHtml(item.title)}</div>
+            <div class="setlist-item-meta">${escapeHtml(item.artist)} • Key: ${escapeHtml(item.key)}</div>
+          </div>
+          <button class="icon-btn" onclick="moveSetlistItem(${idx}, -1)" title="上移"><i class="fa-solid fa-chevron-up"></i></button>
+          <button class="icon-btn" onclick="moveSetlistItem(${idx}, 1)" title="下移"><i class="fa-solid fa-chevron-down"></i></button>
+          <button class="icon-btn" onclick="toggleSetlistItem('${escapeAttr(item.id)}')" title="移出歌單"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
+
+    async function copySetlistText() {
+      if (!setlist.length) return;
+      const lines = setlist.map((item, i) => `${i + 1}. ${item.title}${item.key !== 'N/A' ? ` (Key: ${item.key})` : ''}${item.artist !== '未知機構' ? ` — ${item.artist}` : ''}`);
+      const text = `歌單清單\n${lines.join('\n')}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById('copySetlistBtn');
+        const oldHtml = btn.innerHTML;
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> 已複製純文字歌單`;
+        setTimeout(() => { btn.innerHTML = oldHtml; }, 1800);
+      } catch {
+        prompt('請手動複製以下歌單：', text);
+      }
+    }
+
+    function openSetlistAtIndex(index) {
+      if (!setlist.length) return alert('歌單目前是空的，請先在列表中按「+」加入詩歌。');
+      activeSetlistIndex = Math.max(0, Math.min(index, setlist.length - 1));
+      toggleSetlistDrawer(false);
+      const target = setlist[activeSetlistIndex];
+      selectedPdfUrl = target.downloadUrl;
+      selectedFileName = target.fileName || `${target.title}.pdf`;
+      pendingHymnMeta = target;
+      if (!isUnlocked) return openPasswordModal('open_setlist_viewer', '輸入密碼以開啟歌單看譜', `共 ${setlist.length} 首樂譜`);
+      loadCurrentSetlistSong();
+    }
+
+    async function loadCurrentSetlistSong() {
+      if (!setlist.length || activeSetlistIndex === null) return;
+      activeSetlistIndex = Math.max(0, Math.min(activeSetlistIndex, setlist.length - 1));
+      const target = setlist[activeSetlistIndex];
+      selectedPdfUrl = target.downloadUrl;
+      selectedFileName = target.fileName || `${target.title}.pdf`;
+      recordRecentViewed(target);
+      updateSetlistViewerBar();
+      await loadPdfInViewer(selectedPdfUrl, `${activeSetlistIndex + 1}/${setlist.length} • ${target.title} (Key: ${target.key})`);
+    }
+
+    function updateSetlistViewerBar() {
+      const bar = document.getElementById('setlistViewerBar');
+      const tabs = document.getElementById('setlistViewerTabs');
+      if (activeSetlistIndex === null || !setlist.length) {
+        bar.classList.remove('active');
+        tabs.innerHTML = '';
+        return;
+      }
+      bar.classList.add('active');
+      tabs.innerHTML = setlist.map((item, idx) => `
+        <button class="setlist-tab-btn ${idx === activeSetlistIndex ? 'active' : ''}" onclick="openSetlistAtIndex(${idx})">
+          ${idx + 1}. ${escapeHtml(item.title)} (${escapeHtml(item.key)})
+        </button>
+      `).join('');
+    }
+
+    function switchSetlistSong(delta) {
+      if (activeSetlistIndex === null || !setlist.length) return;
+      const next = activeSetlistIndex + delta;
+      if (next >= 0 && next < setlist.length) {
+        activeSetlistIndex = next;
+        loadCurrentSetlistSong();
+      }
+    }
+
+    async function batchDownloadSetlist() {
+      if (!setlist.length) return alert('歌單目前是空的，請先加入詩歌。');
+      if (!isUnlocked) {
+        selectedPdfUrl = ''; selectedFileName = '';
+        return openPasswordModal('batch_download', '輸入密碼以一鍵下載歌單', `共 ${setlist.length} 首樂譜`);
+      }
+      const btn = document.getElementById('batchDownloadBtn');
+      const oldText = btn.innerHTML;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 下載中...`;
+      for (const item of setlist) {
+        await triggerPdfDownload(item.downloadUrl, item.fileName || `${item.title}.pdf`);
+        await new Promise(r => setTimeout(r, 350));
+      }
+      btn.innerHTML = `<i class="fa-solid fa-check"></i> 已完成下載`;
+      setTimeout(() => { btn.innerHTML = oldText; }, 1800);
+    }
+
+    function toggleFav(id, btn) {
+      favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+      localStorage.setItem(STORAGE_KEYS.FAV, JSON.stringify(favorites));
+      const isFav = favorites.includes(id);
+      btn.classList.toggle('fav-active', isFav);
+      btn.querySelector('i').className = `${isFav ? 'fa-solid' : 'fa-regular'} fa-heart`;
+      if (onlyFavorites) renderHymns();
+    }
+
+    function openPasswordModal(action, title, subtitle) {
+      if (action === 'unlock_only' && isUnlocked) return;
       currentAction = action;
-      selectedPdfUrl = url;
-      selectedFileName = fileName || `${title}.pdf`;
-      
-      document.getElementById('modalTitle').innerText = action === 'preview' ? '輸入密碼以線上檢視' : '輸入密碼以下載檔案';
-      document.getElementById('modalConfirmBtn').innerText = action === 'preview' ? '開啟檢視' : '確認下載';
-      document.getElementById('modalFileName').innerText = title;
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalFileName').innerText = subtitle;
       document.getElementById('passwordInput').value = '';
       document.getElementById('errorMsg').style.display = 'none';
       document.getElementById('modalOverlay').classList.add('active');
       document.getElementById('passwordInput').focus();
     }
 
-    function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+    }
 
-    async function verifyAndExecute() {
-      const pwd = document.getElementById('passwordInput').value;
-      if (pwd === CONFIG.DOWNLOAD_PASSWORD) {
+    function handleProtectedAction(action, url, title, fileName, hymnMeta = null) {
+      selectedPdfUrl = url;
+      selectedFileName = fileName || `${title}.pdf`;
+      pendingHymnMeta = hymnMeta;
+      if (isUnlocked) return executeProtectedAction(action);
+      openPasswordModal(action, action === 'preview' ? '輸入密碼以檢視樂譜' : '輸入密碼以下載樂譜', title);
+    }
+
+    function verifyAndExecute() {
+      if (document.getElementById('passwordInput').value === CONFIG.DOWNLOAD_PASSWORD) {
+        isUnlocked = true;
+        sessionStorage.setItem(STORAGE_KEYS.AUTH, 'true');
+        updateAuthUI();
         closeModal();
-        if (currentAction === 'preview') {
-          loadPdfInViewer(selectedPdfUrl, selectedFileName);
-        } else {
-          try {
-            const response = await fetch(selectedPdfUrl);
-            const blob = await response.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl; a.download = selectedFileName;
-            document.body.appendChild(a); a.click();
-            document.body.removeChild(a); URL.revokeObjectURL(blobUrl);
-          } catch (err) {
-            window.open(selectedPdfUrl, '_blank');
-          }
-        }
+        if (currentAction !== 'unlock_only') executeProtectedAction(currentAction);
       } else {
         document.getElementById('errorMsg').style.display = 'block';
       }
     }
 
+    async function executeProtectedAction(action) {
+      if (action === 'preview') {
+        if (pendingHymnMeta) recordRecentViewed(pendingHymnMeta);
+        await loadPdfInViewer(selectedPdfUrl, selectedFileName);
+      } else if (action === 'download') {
+        await triggerPdfDownload(selectedPdfUrl, selectedFileName);
+      } else if (action === 'batch_download') {
+        await batchDownloadSetlist();
+      } else if (action === 'open_setlist_viewer') {
+        await loadCurrentSetlistSong();
+      }
+    }
+
+    async function triggerPdfDownload(url, fileName) {
+      if (!url) return;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const blobUrl = URL.createObjectURL(await res.blob());
+        const a = document.createElement('a');
+        a.href = blobUrl; a.download = fileName;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      } catch {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    async function enableScreenWakeLock() {
+      const statusEl = document.getElementById('wakeLockStatus');
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          statusEl.className = 'wakelock-pill';
+          statusEl.innerHTML = `<i class="fa-solid fa-sun"></i> 防休眠已啟用`;
+          wakeLockSentinel.addEventListener('release', () => {
+            if (document.getElementById('pdfModalOverlay').classList.contains('active')) {
+              statusEl.className = 'wakelock-pill fallback';
+              statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> 防休眠已釋放，請留意螢幕鎖定`;
+            }
+          });
+          return;
+        } catch {}
+      }
+      statusEl.className = 'wakelock-pill fallback';
+      statusEl.innerHTML = `<i class="fa-solid fa-circle-info"></i> 請在裝置設定保持螢幕恆亮`;
+    }
+
     async function loadPdfInViewer(url, title) {
       document.getElementById('pdfTitleDisplay').innerText = title;
       document.getElementById('pdfModalOverlay').classList.add('active');
+      currentScale = window.innerWidth < 600 ? 1.2 : 1.5;
+      await enableScreenWakeLock();
       try {
         pdfDoc = await pdfjsLib.getDocument(url).promise;
         pageNum = 1;
-        renderPdfPage(pageNum);
-      } catch (error) {
+        await renderPdfPage(pageNum);
+      } catch {
         alert('樂譜載入失敗');
         closePdfViewer();
       }
     }
 
     async function renderPdfPage(num) {
-      const page = await pdfDoc.getPage(num);
-      const canvas = document.getElementById('pdfCanvas');
-      const ctx = canvas.getContext('2d');
-      const viewport = page.getViewport({ scale: 1.5 });
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
-      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-      document.getElementById('pageNumDisplay').innerText = `${num} / ${pdfDoc.numPages}`;
+      if (!pdfDoc) return;
+      if (isRenderingPage) { pendingPageNum = num; return; }
+      isRenderingPage = true;
+      try {
+        const page = await pdfDoc.getPage(num);
+        const canvas = document.getElementById('pdfCanvas');
+        const viewport = page.getViewport({ scale: currentScale });
+        canvas.height = viewport.height; canvas.width = viewport.width;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        document.getElementById('pageNumDisplay').innerText = `${num} / ${pdfDoc.numPages}`;
+      } finally {
+        isRenderingPage = false;
+        if (pendingPageNum !== null && pendingPageNum !== num) {
+          const next = pendingPageNum; pendingPageNum = null; renderPdfPage(next);
+        } else pendingPageNum = null;
+      }
     }
 
     function changePage(delta) {
       if (!pdfDoc) return;
-      if (pageNum + delta >= 1 && pageNum + delta <= pdfDoc.numPages) {
-        pageNum += delta;
-        renderPdfPage(pageNum);
-      }
+      const next = pageNum + delta;
+      if (next >= 1 && next <= pdfDoc.numPages) { pageNum = next; renderPdfPage(pageNum); }
     }
 
-    function closePdfViewer() { document.getElementById('pdfModalOverlay').classList.remove('active'); }
+    function adjustZoom(delta) {
+      if (!pdfDoc) return;
+      currentScale = Math.min(2.6, Math.max(0.8, Number((currentScale + delta).toFixed(2))));
+      renderPdfPage(pageNum);
+    }
 
-    document.getElementById('passwordInput').addEventListener('keyup', (e) => {
-      if (e.key === 'Enter') verifyAndExecute();
+    async function toggleStageFullscreen() {
+      const overlay = document.getElementById('pdfModalOverlay');
+      const btn = document.getElementById('stageFullscreenBtn');
+      const isStage = overlay.classList.toggle('stage-fullscreen');
+      btn.classList.toggle('active-mode', isStage);
+      btn.innerHTML = isStage ? `<i class="fa-solid fa-compress"></i> 退出全螢幕看譜` : `<i class="fa-solid fa-expand"></i> 全螢幕看譜`;
+      try {
+        if (isStage && document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else if (!isStage && document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+      } catch {}
+    }
+
+    async function closePdfViewer() {
+      const overlay = document.getElementById('pdfModalOverlay');
+      overlay.classList.remove('active', 'stage-fullscreen');
+      activeSetlistIndex = null;
+      pendingPageNum = null;
+      updateSetlistViewerBar();
+      const btn = document.getElementById('stageFullscreenBtn');
+      btn.classList.remove('active-mode');
+      btn.innerHTML = `<i class="fa-solid fa-expand"></i> 全螢幕看譜`;
+      if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
+      if (document.fullscreenElement && document.exitFullscreen) { try { await document.exitFullscreen(); } catch {} }
+    }
+
+    const swipeContainer = document.getElementById('pdfSwipeContainer');
+    swipeContainer.addEventListener('touchstart', e => {
+      if (e.touches.length) { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }
+    }, { passive: true });
+    swipeContainer.addEventListener('touchend', e => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) changePage(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    window.addEventListener('scroll', () => document.getElementById('scrollTopBtn').classList.toggle('show', window.scrollY > 300));
+    document.getElementById('searchInput').addEventListener('input', renderHymns);
+    function clearSearch() { const i = document.getElementById('searchInput'); i.value = ''; renderHymns(); i.focus(); }
+    document.getElementById('passwordInput').addEventListener('keyup', e => { if (e.key === 'Enter') verifyAndExecute(); });
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('pdfModalOverlay').classList.contains('active')) return;
+      if (e.key === 'ArrowLeft') changePage(-1);
+      if (e.key === 'ArrowRight') changePage(1);
+      if (e.key === 'Escape') closePdfViewer();
     });
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, function(m) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
-      });
-    }
 
     initApp();
   </script>
 </body>
 </html>
-
