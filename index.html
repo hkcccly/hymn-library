@@ -159,7 +159,6 @@
       background: var(--apple-pink-hover);
     }
 
-    /* 手機與直向 iPad 頂部快速搜尋與篩選列 */
     .mobile-quick-bar {
       max-width: 1240px;
       margin: 12px auto 0;
@@ -206,7 +205,6 @@
       align-items: start;
     }
 
-    /* iPad 橫向與桌機 ( >= 960px ) 顯示固定左側欄 */
     @media (min-width: 960px) {
       .mobile-quick-bar {
         display: none;
@@ -245,7 +243,6 @@
       margin-right: 9px;
     }
 
-    /* font-size 16px 防止 iPhone / iPad 點擊輸入時自動放大畫面 */
     .search-box input {
       border: none;
       background: transparent;
@@ -263,7 +260,6 @@
       padding: 8px 4px 8px 8px;
     }
 
-    /* 側邊欄在手機/直向平板時轉為底部抽屜 */
     .sidebar-backdrop {
       display: none;
       position: fixed;
@@ -510,7 +506,7 @@
 
     .tracklist-header {
       display: none;
-      grid-template-columns: minmax(200px, 2.2fr) 95px 150px 220px;
+      grid-template-columns: minmax(200px, 2.2fr) 95px 150px 185px;
       gap: 12px;
       padding: 4px 12px 8px;
       border-bottom: 1px solid var(--border-subtle);
@@ -533,7 +529,6 @@
       gap: 4px;
     }
 
-    /* 手機版雙層卡片排版，避免長歌名與操作按鈕互擠 */
     .track-row {
       display: flex;
       flex-direction: column;
@@ -552,11 +547,10 @@
       background: var(--bg-hover);
     }
 
-    /* iPad 與桌機 ( >= 768px ) 單行網格排版 */
     @media (min-width: 768px) {
       .track-row {
         display: grid;
-        grid-template-columns: minmax(200px, 2.2fr) 95px 150px 220px;
+        grid-template-columns: minmax(200px, 2.2fr) 95px 150px 185px;
         align-items: center;
         gap: 12px;
         padding: 10px 12px;
@@ -665,7 +659,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
     }
 
     @media (min-width: 768px) {
@@ -677,7 +671,7 @@
     .track-icon-group {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
 
     .icon-btn {
@@ -731,12 +725,12 @@
 
     .sheet-open-btn {
       min-height: 40px;
-      padding: 0 18px;
+      padding: 0 15px;
       border-radius: var(--radius-pill);
       border: none;
       background: var(--apple-pink);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -744,13 +738,13 @@
       gap: 5px;
       cursor: pointer;
       flex-shrink: 0;
+      white-space: nowrap;
     }
 
     @media (min-width: 768px) {
       .sheet-open-btn {
         min-height: 34px;
-        padding: 0 14px;
-        font-size: 12px;
+        padding: 0 13px;
       }
     }
 
@@ -758,7 +752,6 @@
       background: var(--apple-pink-hover);
     }
 
-    /* 歌單抽屜（支援 iPhone 安全區域） */
     .setlist-drawer-overlay {
       position: fixed;
       inset: 0;
@@ -886,7 +879,6 @@
       font-weight: 600;
     }
 
-    /* 密碼視窗 */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -971,7 +963,6 @@
       color: #ffffff;
     }
 
-    /* iPad / iPhone 友善 PDF 看譜器 */
     .pdf-modal-overlay {
       position: fixed;
       inset: 0;
@@ -1124,8 +1115,8 @@
       overflow: auto;
       -webkit-overflow-scrolling: touch;
       display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      flex-direction: column;
+      align-items: center;
       padding: 12px 12px calc(24px + var(--safe-bottom));
     }
 
@@ -1135,7 +1126,6 @@
       }
     }
 
-    /* iPad / 桌機側邊大翻頁按鈕；iPhone 改為底部懸浮翻頁列避免遮擋譜面 */
     .stage-side-nav-btn {
       position: fixed;
       top: 55%;
@@ -1215,6 +1205,17 @@
       background: white;
     }
 
+    .pdf-fallback-box {
+      width: 100%;
+      max-width: 720px;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 24px 18px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+      margin-top: 12px;
+    }
+
     .scroll-top-btn {
       position: fixed;
       bottom: calc(20px + var(--safe-bottom));
@@ -1290,7 +1291,6 @@
     </div>
   </div>
 
-  <!-- iPhone / 直向 iPad 專屬頂部搜尋與篩選列 -->
   <div class="mobile-quick-bar">
     <div class="search-box">
       <i class="fa-solid fa-magnifying-glass search-icon"></i>
@@ -1397,13 +1397,13 @@
       <div class="setlist-header">
         <div>
           <h3 style="font-size:17px; font-weight:700;">歌單暫存區</h3>
-          <p style="font-size:12px; color:var(--text-secondary);">調整順序、全部開啟看譜、複製或一鍵下載</p>
+          <p style="font-size:12px; color:var(--text-secondary);">調整順序、全部看譜、複製或一鍵下載</p>
         </div>
         <button class="icon-btn" onclick="toggleSetlistDrawer(false)"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <button class="open-all-sheets-btn" onclick="openSetlistAtIndex(0)">
-        <i class="fa-solid fa-book-open"></i> 全部開啟看譜（歌單連續切換）
+        <i class="fa-solid fa-book-open"></i> 全部看譜（歌單連續切換）
       </button>
 
       <div class="setlist-items" id="setlistItemsContainer"></div>
@@ -1456,7 +1456,7 @@
         <button id="stageFullscreenBtn" onclick="toggleStageFullscreen()">
           <i class="fa-solid fa-expand"></i> 全螢幕
         </button>
-        <button onclick="triggerPdfDownload(selectedPdfUrl, selectedFileName)" title="下載 PDF"><i class="fa-solid fa-download"></i></button>
+        <button onclick="triggerPdfDownload(selectedPdfUrl, selectedFileName)" title="下載 PDF"><i class="fa-solid fa-download"></i> 下載</button>
         <button class="btn-close" onclick="closePdfViewer()">關閉</button>
       </div>
     </div>
@@ -1470,12 +1470,20 @@
     <div class="pdf-stage-body">
       <button class="stage-side-nav-btn prev" onclick="changePage(-1)" title="上一頁"><i class="fa-solid fa-chevron-left"></i></button>
       <div class="pdf-container" id="pdfSwipeContainer">
+        <div id="pdfStatusBanner" style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;display:none;"></div>
         <canvas id="pdfCanvas"></canvas>
+        <div id="pdfFallbackBox" class="pdf-fallback-box" style="display:none;">
+          <p style="font-weight:700;margin-bottom:8px;">此樂譜無法直接在畫布渲染</p>
+          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">你仍可直接下載 PDF 或在新分頁開啟檢視，亦可切換至歌單其他曲目。</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button class="sheet-open-btn" onclick="triggerPdfDownload(selectedPdfUrl, selectedFileName)"><i class="fa-solid fa-download"></i> 下載樂譜</button>
+            <button class="reset-link-btn" style="width:auto;padding:0 16px;" onclick="window.open(selectedPdfUrl, '_blank', 'noopener,noreferrer')">新分頁開啟</button>
+          </div>
+        </div>
       </div>
       <button class="stage-side-nav-btn next" onclick="changePage(1)" title="下一頁"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
 
-    <!-- iPhone 專屬底部大翻頁按鈕 -->
     <div class="mobile-bottom-page-bar">
       <button class="mobile-page-btn" onclick="changePage(-1)"><i class="fa-solid fa-chevron-left"></i> 上一頁</button>
       <button class="mobile-page-btn" onclick="changePage(1)">下一頁 <i class="fa-solid fa-chevron-right"></i></button>
@@ -1814,9 +1822,8 @@
                 <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
                 <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFav('${sid}', this)" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
                 <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlistItem('${sid}')" title="${inSet ? '移出歌單' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
-                <button class="icon-btn" onclick="openSingleHymn('${sid}', 'download')" title="下載樂譜"><i class="fa-solid fa-arrow-down-to-line"></i></button>
               </div>
-              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}', 'preview')">看譜</button>
+              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}', 'preview')">檢視/下載</button>
             </div>
           </div>
         `;
@@ -2092,18 +2099,43 @@
     }
 
     async function loadPdfInViewer(url, title) {
+      const banner = document.getElementById('pdfStatusBanner');
+      const canvas = document.getElementById('pdfCanvas');
+      const fallback = document.getElementById('pdfFallbackBox');
+
       document.getElementById('pdfTitleDisplay').innerText = title;
       document.getElementById('pdfModalOverlay').classList.add('active');
       document.body.style.overflow = 'hidden';
       currentScale = window.innerWidth < 768 ? 1.35 : 1.65;
+      pdfDoc = null;
+      pageNum = 1;
+      fallback.style.display = 'none';
+      canvas.style.display = 'none';
+      banner.style.display = 'block';
+      banner.innerText = '正在載入樂譜...';
+
       await enableScreenWakeLock();
+
       try {
-        pdfDoc = await pdfjsLib.getDocument(url).promise;
-        pageNum = 1;
+        let loadedDoc = null;
+        try {
+          loadedDoc = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
+        } catch {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error('HTTP error');
+          const buf = await resp.arrayBuffer();
+          loadedDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        }
+
+        pdfDoc = loadedDoc;
+        banner.style.display = 'none';
+        canvas.style.display = 'block';
         await renderPdfPage(pageNum);
       } catch {
-        alert('樂譜載入失敗');
-        closePdfViewer();
+        banner.style.display = 'none';
+        canvas.style.display = 'none';
+        fallback.style.display = 'block';
+        document.getElementById('pageNumDisplay').innerText = '- / -';
       }
     }
 
@@ -2160,6 +2192,7 @@
       document.body.style.overflow = '';
       activeSetlistIndex = null;
       pendingPageNum = null;
+      pdfDoc = null;
       updateSetlistViewerBar();
       const btn = document.getElementById('stageFullscreenBtn');
       btn.classList.remove('active-mode');
