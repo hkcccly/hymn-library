@@ -11,11 +11,11 @@
     :root {
       --bg-base: #ffffff;
       --bg-elevated: #ffffff;
-      --bg-subtle: #f4f6f5;
-      --bg-hover: #eef7f1;
-      --pink: #1db954;
-      --pink-hover: #169c46;
-      --pink-soft: rgba(29, 185, 84, 0.12);
+      --bg-subtle: #f4f5f7;
+      --bg-hover: #eef5ff;
+      --pink: #007AFF;
+      --pink-hover: #0062CC;
+      --pink-soft: rgba(0, 122, 255, 0.12);
       --yt-red: #ff0033;
       --text-primary: #121212;
       --text-secondary: #535353;
@@ -75,7 +75,7 @@
       align-items: center;
       justify-content: center;
       font-size: 21px;
-      box-shadow: 0 8px 20px rgba(29, 185, 84, 0.24);
+      box-shadow: 0 8px 20px rgba(0, 122, 255, 0.24);
       flex-shrink: 0;
     }
 
@@ -104,8 +104,8 @@
     }
 
     .unlock-badge { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border); font-weight: 600; }
-    .unlock-badge.unlocked { background: var(--pink-soft); color: var(--pink-hover); border-color: rgba(29, 185, 84, 0.35); }
-    .setlist-trigger-btn { background: var(--pink); color: #ffffff; border: none; box-shadow: 0 4px 12px rgba(29, 185, 84, 0.25); }
+    .unlock-badge.unlocked { background: var(--pink-soft); color: var(--pink-hover); border-color: rgba(0, 122, 255, 0.35); }
+    .setlist-trigger-btn { background: var(--pink); color: #ffffff; border: none; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25); }
     .setlist-trigger-btn:hover { background: var(--pink-hover); }
 
     .mobile-quick-bar { max-width: 1240px; margin: 12px auto 0; padding: 0 16px; display: flex; gap: 8px; align-items: center; }
@@ -279,7 +279,7 @@
       gap: 6px;
     }
 
-    .pill:hover { background: #e3f5ea; }
+    .pill:hover { background: #e3efff; }
     .pill.active { background: var(--pink); color: #ffffff; font-weight: 700; }
     .pill.active i { color: #ffffff !important; }
 
@@ -361,11 +361,11 @@
       cursor: pointer;
     }
 
-    .sort-chip.active { background: var(--pink-soft); color: var(--pink-hover); border-color: rgba(29, 185, 84, 0.35); }
+    .sort-chip.active { background: var(--pink-soft); color: var(--pink-hover); border-color: rgba(0, 122, 255, 0.35); }
 
     .tracklist-header {
       display: none;
-      grid-template-columns: minmax(200px, 2.2fr) 95px 150px 185px;
+      grid-template-columns: minmax(190px, 2.2fr) 90px 145px 215px;
       gap: 12px;
       padding: 4px 12px 8px;
       border-bottom: 1px solid var(--border);
@@ -395,7 +395,7 @@
     @media (min-width: 768px) {
       .track-row {
         display: grid;
-        grid-template-columns: minmax(200px, 2.2fr) 95px 150px 185px;
+        grid-template-columns: minmax(190px, 2.2fr) 90px 145px 215px;
         align-items: center;
         gap: 12px;
         padding: 10px 12px;
@@ -418,7 +418,7 @@
       font-weight: 800;
       font-size: 14px;
       flex-shrink: 0;
-      border: 1px solid rgba(29, 185, 84, 0.28);
+      border: 1px solid rgba(0, 122, 255, 0.28);
     }
 
     .track-text { min-width: 0; flex: 1; }
@@ -471,7 +471,7 @@
 
     .sheet-open-btn {
       min-height: 40px;
-      padding: 0 15px;
+      padding: 0 14px;
       border-radius: var(--pill);
       border: none;
       background: var(--pink);
@@ -486,7 +486,7 @@
       white-space: nowrap;
     }
 
-    @media (min-width: 768px) { .sheet-open-btn { min-height: 34px; padding: 0 13px; } }
+    @media (min-width: 768px) { .sheet-open-btn { min-height: 34px; padding: 0 12px; } }
     .sheet-open-btn:hover { background: var(--pink-hover); }
 
     .setlist-drawer-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.38); backdrop-filter: blur(6px); display: none; justify-content: flex-end; z-index: 150; }
@@ -511,7 +511,7 @@
       min-height: 44px;
       padding: 10px 12px;
       border-radius: var(--radius-md);
-      border: 1px solid rgba(29, 185, 84, 0.35);
+      border: 1px solid rgba(0, 122, 255, 0.35);
       background: var(--pink-soft);
       color: var(--pink-hover);
       font-size: 14px;
@@ -666,9 +666,9 @@
     }
 
     .pdf-toolbar button.active-mode { background: var(--pink); color: #ffffff; border-color: var(--pink); }
-    .pdf-toolbar button.btn-close { background: var(--pink-soft); color: var(--pink-hover); border-color: rgba(29, 185, 84, 0.35); font-weight: 700; }
+    .pdf-toolbar button.btn-close { background: var(--pink-soft); color: var(--pink-hover); border-color: rgba(0, 122, 255, 0.35); font-weight: 700; }
 
-    .pdf-stage-body { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; background: #f8faf9; }
+    .pdf-stage-body { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; background: #f5f7fa; }
     .pdf-container { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; align-items: center; padding: 12px 12px calc(24px + var(--safe-bottom)); }
     @media (min-width: 768px) { .pdf-container { padding: 16px 58px calc(24px + var(--safe-bottom)); } }
 
@@ -743,7 +743,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px rgba(29, 185, 84, 0.28);
+      box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
@@ -865,7 +865,7 @@
   <div class="setlist-drawer-overlay" id="setlistDrawerOverlay" onclick="if(event.target.id==='setlistDrawerOverlay') toggleSetlistDrawer(false)">
     <div class="setlist-drawer">
       <div class="setlist-header">
-        <div><h3 style="font-size:17px;font-weight:700;">歌單暫存區</h3><p style="font-size:12px;color:var(--text-secondary);">調整順序、全部檢視\下載、複製或一鍵下載</p></div>
+        <div><h3 style="font-size:17px;font-weight:700;">歌單暫存區</h3><p style="font-size:12px;color:var(--text-secondary);">調整順序、全部看譜、複製或一鍵下載</p></div>
         <button class="icon-btn" onclick="toggleSetlistDrawer(false)"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <button class="open-all-sheets-btn" onclick="openSetlistAtIndex(0)"><i class="fa-solid fa-book-open"></i> 全部看譜（歌單連續切換）</button>
@@ -1197,7 +1197,7 @@
                 <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
                 <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlist('${sid}')" title="${inSet ? '從歌單移除' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
               </div>
-              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}','preview')"><i class="fa-regular fa-eye"></i><span>看譜</span></button>
+              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}','preview')"><i class="fa-regular fa-eye"></i><span>檢視/下載</span></button>
             </div>
           </div>
         `;
