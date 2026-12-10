@@ -16,7 +16,6 @@
       --pink: #1db954;
       --pink-hover: #169c46;
       --pink-soft: rgba(29, 185, 84, 0.12);
-      --yt-red: #ff0033;
       --text-primary: #121212;
       --text-secondary: #535353;
       --text-muted: #7a7a7a;
@@ -365,7 +364,7 @@
 
     .tracklist-header {
       display: none;
-      grid-template-columns: minmax(200px, 2.2fr) 95px 150px 185px;
+      grid-template-columns: minmax(200px, 2.2fr) 95px 150px 128px;
       gap: 12px;
       padding: 4px 12px 8px;
       border-bottom: 1px solid var(--border);
@@ -395,7 +394,7 @@
     @media (min-width: 768px) {
       .track-row {
         display: grid;
-        grid-template-columns: minmax(200px, 2.2fr) 95px 150px 185px;
+        grid-template-columns: minmax(200px, 2.2fr) 95px 150px 128px;
         align-items: center;
         gap: 12px;
         padding: 10px 12px;
@@ -440,11 +439,7 @@
 
     .lang-chip { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: var(--bg-subtle); color: var(--text-secondary); }
     .track-stats-col b { color: var(--text-primary); }
-    .track-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-
-    @media (min-width: 768px) { .track-actions { justify-content: flex-end; } }
-
-    .track-icon-group { display: flex; align-items: center; gap: 6px; }
+    .track-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
     .icon-btn {
       width: 40px;
@@ -465,10 +460,6 @@
       .icon-btn:hover { background: rgba(0, 0, 0, 0.06); color: var(--text-primary); }
     }
 
-    .icon-btn.fav-active { color: var(--pink); }
-    .icon-btn.yt-btn { color: var(--yt-red); }
-    .icon-btn.in-setlist { color: var(--pink-hover); background: var(--pink-soft); }
-
     .sheet-open-btn {
       min-height: 40px;
       padding: 0 15px;
@@ -481,7 +472,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -819,15 +810,6 @@
         </select>
       </div>
 
-      <div class="filter-group">
-        <span class="filter-group-label">快速檢視</span>
-        <div class="pills-wrap">
-          <button class="pill" id="favQuickBtn" onclick="toggleFilter('FAV')">
-            <i class="fa-solid fa-heart" style="color: var(--pink);"></i> 已收藏
-          </button>
-        </div>
-      </div>
-
       <div class="filter-group"><span class="filter-group-label">語言</span><div class="pills-wrap" id="langPills"></div></div>
       <div class="filter-group"><span class="filter-group-label">調性</span><div class="pills-wrap" id="keyPills"></div></div>
       <div class="filter-group"><span class="filter-group-label">機構</span><div class="pills-wrap" id="artistPills"></div></div>
@@ -853,7 +835,7 @@
       </div>
 
       <div class="tracklist-header">
-        <div>詩歌 / 機構</div><div>語言</div><div>使用紀錄</div><div style="text-align:right;">操作</div>
+        <div>詩歌 / 機構</div><div>語言</div><div>使用紀錄</div><div style="text-align:right;">檢視/下載</div>
       </div>
 
       <div class="hymn-list" id="hymnList">
@@ -954,13 +936,11 @@
 
     const KEYS = {
       AUTH: 'hymn_library_unlocked_v1',
-      FAV: 'hymn_favorites',
       SETLIST: 'hymn_sunday_setlist_v2',
       RECENT: 'hymn_recent_viewed_v1'
     };
 
     let hymnsData = [];
-    let favorites = JSON.parse(localStorage.getItem(KEYS.FAV) || '[]');
     let setlist = JSON.parse(localStorage.getItem(KEYS.SETLIST) || '[]');
     let recentViewed = JSON.parse(localStorage.getItem(KEYS.RECENT) || '[]');
     let isUnlocked = sessionStorage.getItem(KEYS.AUTH) === 'true';
@@ -968,7 +948,6 @@
     let currentSort = 'count';
     let searchQuery = '';
     const filters = { lang: new Set(), key: new Set(), artist: new Set() };
-    let onlyFavorites = false;
     let sheetSyncFailed = false;
 
     let selectedPdfUrl = '', selectedFileName = '', currentAction = 'preview', pendingHymnMeta = null, activeSetlistIndex = null;
@@ -1138,30 +1117,23 @@
       const langs = [...new Set(hymnsData.map(h => h.language))].sort((a, b) => a === '粵語' ? -1 : b === '粵語' ? 1 : a.localeCompare(b, 'zh-Hant'));
       const keys = [...new Set(hymnsData.map(h => h.key).filter(k => k !== 'N/A'))].sort();
       const artists = [...new Set(hymnsData.map(h => h.artist).filter(a => a !== '未知機構'))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-      document.getElementById('favQuickBtn').classList.toggle('active', onlyFavorites);
       const fill = (id, arr, type, set) => {
         document.getElementById(id).innerHTML = arr.map(v => `<button class="pill ${set.has(v) ? 'active' : ''}" onclick="toggleFilter('${type}','${escAttr(v)}')">${esc(v)}</button>`).join('');
       };
       fill('langPills', langs, 'lang', filters.lang);
       fill('keyPills', keys, 'key', filters.key);
       fill('artistPills', artists, 'artist', filters.artist);
-      const n = filters.lang.size + filters.key.size + filters.artist.size + (onlyFavorites ? 1 : 0);
+      const n = filters.lang.size + filters.key.size + filters.artist.size;
       const dot = document.getElementById('activeFilterCountDot');
       dot.innerText = n;
       dot.classList.toggle('show', n > 0);
     }
 
     function toggleFilter(type, val) {
-      if (type === 'ALL') { filters.lang.clear(); filters.key.clear(); filters.artist.clear(); onlyFavorites = false; clearSearch(); }
-      else if (type === 'FAV') onlyFavorites = !onlyFavorites;
+      if (type === 'ALL') { filters.lang.clear(); filters.key.clear(); filters.artist.clear(); clearSearch(); }
       else if (filters[type]) filters[type].has(val) ? filters[type].delete(val) : filters[type].add(val);
       generateFilterPills();
       renderHymns();
-    }
-
-    function searchOnYouTube(id) {
-      const h = hymnsData.find(x => x.id === id);
-      if (h) window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${h.artist !== '未知機構' ? h.artist : ''} ${h.title}`.trim())}`, '_blank', 'noopener,noreferrer');
     }
 
     function renderHymns() {
@@ -1170,8 +1142,7 @@
         (!q || [i.title, i.artist, i.key, i.language, i.fileName].some(f => f.toLowerCase().includes(q))) &&
         (!filters.lang.size || filters.lang.has(i.language)) &&
         (!filters.key.size || filters.key.has(i.key)) &&
-        (!filters.artist.size || filters.artist.has(i.artist)) &&
-        (!onlyFavorites || favorites.includes(i.id))
+        (!filters.artist.size || filters.artist.has(i.artist))
       ).sort((a, b) => currentSort === 'recent' ? (b.lastTimeVal - a.lastTimeVal || b.singCount - a.singCount) : (b.singCount - a.singCount || b.lastTimeVal - a.lastTimeVal));
 
       document.getElementById('countText').innerText = sheetSyncFailed ? `共 ${list.length} 首樂譜 • 使用紀錄未能同步` : `共 ${list.length} 首樂譜`;
@@ -1179,7 +1150,7 @@
       if (!list.length) { el.innerHTML = `<div class="empty-state"><p>找不到符合條件的詩歌</p></div>`; return; }
 
       el.innerHTML = list.map(i => {
-        const isFav = favorites.includes(i.id), inSet = setlist.some(s => s.id === i.id), sid = escAttr(i.id);
+        const sid = escAttr(i.id);
         return `
           <div class="track-row">
             <div class="track-main-info">
@@ -1192,22 +1163,11 @@
             <div class="track-lang-col"><span class="lang-chip">${esc(i.language)}</span></div>
             <div class="track-stats-col"><span>使用 <b>${i.singCount}</b> 次</span><span>最近：${esc(i.lastSung)}</span></div>
             <div class="track-actions">
-              <div class="track-icon-group">
-                <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFavorite('${sid}')" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
-                <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
-                <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlist('${sid}')" title="${inSet ? '從歌單移除' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
-              </div>
-              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}','preview')"><i class="fa-regular fa-eye"></i><span>看譜</span></button>
+              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}','preview')"><i class="fa-regular fa-eye"></i><span>檢視/下載</span></button>
             </div>
           </div>
         `;
       }).join('');
-    }
-
-    function toggleFavorite(id) {
-      favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
-      localStorage.setItem(KEYS.FAV, JSON.stringify(favorites));
-      renderHymns();
     }
 
     function toggleSetlist(id) {
