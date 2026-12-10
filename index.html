@@ -365,7 +365,7 @@
 
     .tracklist-header {
       display: none;
-      grid-template-columns: minmax(190px, 2.2fr) 90px 145px 215px;
+      grid-template-columns: minmax(185px, 2.1fr) 85px 165px 215px;
       gap: 12px;
       padding: 4px 12px 8px;
       border-bottom: 1px solid var(--border);
@@ -395,7 +395,7 @@
     @media (min-width: 768px) {
       .track-row {
         display: grid;
-        grid-template-columns: minmax(190px, 2.2fr) 90px 145px 215px;
+        grid-template-columns: minmax(185px, 2.1fr) 85px 165px 215px;
         align-items: center;
         gap: 12px;
         padding: 10px 12px;
@@ -815,7 +815,7 @@
         <span class="filter-group-label">排序方式</span>
         <select id="sidebarSortSelect" class="sort-select" onchange="changeSort(this.value)">
           <option value="count">使用次數（最多優先）</option>
-          <option value="recent">最近使用（最新優先）</option>
+          <option value="recent">上次使用日期（最新優先）</option>
         </select>
       </div>
 
@@ -848,12 +848,12 @@
         <span class="tracklist-bar-label">排序：</span>
         <div class="inline-sort-pills">
           <button class="sort-chip active" id="sortChip-count" onclick="changeSort('count')">使用次數</button>
-          <button class="sort-chip" id="sortChip-recent" onclick="changeSort('recent')">最近使用</button>
+          <button class="sort-chip" id="sortChip-recent" onclick="changeSort('recent')">上次使用日期</button>
         </div>
       </div>
 
       <div class="tracklist-header">
-        <div>詩歌 / 機構</div><div>語言</div><div>使用紀錄</div><div style="text-align:right;">操作</div>
+        <div>詩歌 / 機構</div><div>語言</div><div>使用紀錄 / 上次使用</div><div style="text-align:right;">操作</div>
       </div>
 
       <div class="hymn-list" id="hymnList">
@@ -1166,8 +1166,13 @@
           };
         });
 
-        const valid = new Set(hymnsData.map(h => h.id));
-        setlist = setlist.filter(s => valid.has(s.id));
+        const hymnMap = new Map(hymnsData.map(h => [h.id, h]));
+        setlist = setlist
+          .filter(s => hymnMap.has(s.id))
+          .map(s => {
+            const latest = hymnMap.get(s.id);
+            return { ...s, lastSung: latest?.lastSung || s.lastSung || '未曾記錄' };
+          });
         safeStorageSet(localStorage, KEYS.SETLIST, setlist);
         updateSetlistBadge();
         generateFilterPills();
@@ -1234,7 +1239,7 @@
     function renderHymns() {
       const q = searchQuery.toLowerCase().trim();
       const list = hymnsData.filter(i =>
-        (!q || [i.title, i.artist, i.key, i.language, i.fileName].some(f => f.toLowerCase().includes(q))) &&
+        (!q || [i.title, i.artist, i.key, i.language, i.fileName, i.lastSung].some(f => String(f || '').toLowerCase().includes(q))) &&
         (!filters.lang.size || filters.lang.has(i.language)) &&
         (!filters.key.size || filters.key.has(i.key)) &&
         (!filters.artist.size || filters.artist.has(i.artist)) &&
@@ -1274,7 +1279,7 @@
 
         const subMeta = document.createElement('div');
         subMeta.className = 'track-sub-meta';
-        subMeta.innerHTML = `<span>${esc(i.artist)}</span><span class="mobile-meta-inline"> • ${esc(i.language)} • ${i.singCount} 次</span>`;
+        subMeta.innerHTML = `<span>${esc(i.artist)}</span><span class="mobile-meta-inline"> • ${esc(i.language)} • ${i.singCount} 次 • 上次使用：${esc(i.lastSung)}</span>`;
 
         trackText.appendChild(titleEl);
         trackText.appendChild(subMeta);
@@ -1287,7 +1292,7 @@
 
         const statsCol = document.createElement('div');
         statsCol.className = 'track-stats-col';
-        statsCol.innerHTML = `<span>使用 <b>${i.singCount}</b> 次</span><span>最近：${esc(i.lastSung)}</span>`;
+        statsCol.innerHTML = `<span>使用 <b>${i.singCount}</b> 次</span><span>上次使用：<b>${esc(i.lastSung)}</b></span>`;
 
         const actions = document.createElement('div');
         actions.className = 'track-actions';
@@ -1349,7 +1354,15 @@
       if (idx >= 0) {
         setlist.splice(idx, 1);
       } else if (h) {
-        setlist.push({ id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName });
+        setlist.push({
+          id: h.id,
+          title: h.title,
+          artist: h.artist,
+          key: h.key,
+          lastSung: h.lastSung || '未曾記錄',
+          downloadUrl: h.downloadUrl,
+          fileName: h.fileName
+        });
       }
       saveSetlist();
     }
@@ -1389,7 +1402,7 @@
 
         const info = document.createElement('div');
         info.className = 'setlist-item-info';
-        info.innerHTML = `<div class="setlist-item-title">${i + 1}. ${esc(s.title)}</div><div class="setlist-item-meta">${esc(s.artist)} • Key: ${esc(s.key)}</div>`;
+        info.innerHTML = `<div class="setlist-item-title">${i + 1}. ${esc(s.title)}</div><div class="setlist-item-meta">${esc(s.artist)} • Key: ${esc(s.key)} • 上次使用：${esc(s.lastSung || '未曾記錄')}</div>`;
         info.addEventListener('click', () => openSetlistAtIndex(i));
 
         const ctrl = document.createElement('div');
@@ -1437,7 +1450,7 @@
 
     async function copySetlistText() {
       if (!setlist.length) return;
-      const txt = setlist.map((s, i) => `${i + 1}. ${s.title} (${s.artist} / ${s.key})`).join('\n');
+      const txt = setlist.map((s, i) => `${i + 1}. ${s.title} (${s.artist} / ${s.key} / 上次使用：${s.lastSung || '未曾記錄'})`).join('\n');
       try {
         await navigator.clipboard.writeText(txt);
         const btn = document.getElementById('copySetlistBtn');
@@ -1528,7 +1541,7 @@
     function openSingleHymn(id, action) {
       const h = hymnsData.find(x => x.id === id);
       if (!h) return;
-      const meta = { id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName };
+      const meta = { id: h.id, title: h.title, artist: h.artist, key: h.key, lastSung: h.lastSung, downloadUrl: h.downloadUrl, fileName: h.fileName };
       if (isUnlocked) {
         if (action === 'preview') launchSingleViewer(meta);
         else triggerPdfDownload(meta.downloadUrl, meta.fileName);
