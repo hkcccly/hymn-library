@@ -2,7 +2,9 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>詩歌檢索庫 | Hymn Library</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -10,7 +12,6 @@
     :root {
       --bg-base: #f5f5f7;
       --bg-elevated: #ffffff;
-      --bg-sidebar: #ffffff;
       --bg-subtle: #f2f2f7;
       --bg-hover: #f0f0f5;
       --apple-pink: #fa233b;
@@ -24,10 +25,12 @@
       --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.04);
       --pill-bg: #f2f2f7;
       --pill-hover: #e5e5ea;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 18px;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
       --radius-pill: 999px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
@@ -36,91 +39,107 @@
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang HK", "Helvetica Neue", Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
       background-color: var(--bg-base);
       color: var(--text-primary);
-      min-height: 100vh;
-      padding-bottom: 100px;
+      min-height: 100dvh;
+      padding-bottom: calc(90px + var(--safe-bottom));
+    }
+
+    button, select, input {
+      touch-action: manipulation;
     }
 
     .hero-banner {
-      background: linear-gradient(180deg, rgba(250, 35, 59, 0.09) 0%, rgba(255, 255, 255, 0.85) 75%, var(--bg-base) 100%);
-      padding: 28px 20px 18px;
+      background: linear-gradient(180deg, rgba(250, 35, 59, 0.09) 0%, rgba(255, 255, 255, 0.9) 80%, var(--bg-base) 100%);
+      padding: calc(18px + var(--safe-top)) 16px 14px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
     .hero-inner {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .hero-left {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
+      min-width: 0;
     }
 
     .library-badge-icon {
-      width: 60px;
-      height: 60px;
+      width: 50px;
+      height: 50px;
       border-radius: var(--radius-md);
       background: linear-gradient(135deg, #fa233b 0%, #ff5c70 100%);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 21px;
       box-shadow: 0 8px 20px rgba(250, 35, 59, 0.24);
       flex-shrink: 0;
     }
 
     .hero-meta .eyebrow {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--apple-pink);
-      margin-bottom: 2px;
     }
 
     .hero-meta h1 {
-      font-size: 26px;
+      font-size: 22px;
       font-weight: 800;
       letter-spacing: -0.02em;
     }
 
+    @media (min-width: 768px) {
+      .library-badge-icon { width: 58px; height: 58px; font-size: 24px; }
+      .hero-meta h1 { font-size: 26px; }
+    }
+
     .hero-meta .sub-stats {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--text-secondary);
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .hero-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .unlock-badge {
+    .unlock-badge, .setlist-trigger-btn, .mobile-filter-trigger {
+      min-height: 40px;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 14px;
       border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+
+    .unlock-badge {
       background: var(--bg-elevated);
       color: var(--text-secondary);
       border: 1px solid var(--border-subtle);
-      cursor: pointer;
+      font-weight: 600;
     }
 
     .unlock-badge.unlocked {
@@ -130,55 +149,184 @@
     }
 
     .setlist-trigger-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 9px 17px;
-      border-radius: var(--radius-pill);
       background: var(--apple-pink);
       color: #ffffff;
       border: none;
       box-shadow: 0 4px 12px rgba(250, 35, 59, 0.25);
-      cursor: pointer;
     }
 
     .setlist-trigger-btn:hover {
       background: var(--apple-pink-hover);
     }
 
+    /* 手機與直向 iPad 頂部快速搜尋與篩選列 */
+    .mobile-quick-bar {
+      max-width: 1240px;
+      margin: 12px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mobile-filter-trigger {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .filter-count-dot {
+      background: var(--apple-pink);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .filter-count-dot.show {
+      display: inline-flex;
+    }
+
     .workspace-layout {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 14px 16px;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 22px;
+      gap: 18px;
       align-items: start;
     }
 
-    @media (min-width: 900px) {
+    /* iPad 橫向與桌機 ( >= 960px ) 顯示固定左側欄 */
+    @media (min-width: 960px) {
+      .mobile-quick-bar {
+        display: none;
+      }
       .workspace-layout {
+        padding: 20px;
         grid-template-columns: 295px minmax(0, 1fr);
       }
     }
 
+    .search-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 0 14px;
+      min-height: 42px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sidebar-panel .search-box {
+      background: var(--bg-subtle);
+      box-shadow: none;
+    }
+
+    .search-box:focus-within {
+      background: #ffffff;
+      border-color: var(--apple-pink);
+    }
+
+    .search-box i.search-icon {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-right: 9px;
+    }
+
+    /* font-size 16px 防止 iPhone / iPad 點擊輸入時自動放大畫面 */
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 16px;
+      width: 100%;
+      color: var(--text-primary);
+    }
+
+    .clear-btn {
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      padding: 8px 4px 8px 8px;
+    }
+
+    /* 側邊欄在手機/直向平板時轉為底部抽屜 */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(4px);
+      z-index: 140;
+    }
+
+    .sidebar-backdrop.active {
+      display: block;
+    }
+
     .sidebar-panel {
-      background: var(--bg-sidebar);
+      background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 18px;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
-    @media (min-width: 900px) {
+    .sidebar-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 959px) {
+      .sidebar-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 82dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 22px 22px 0 0;
+        padding-bottom: calc(20px + var(--safe-bottom));
+        z-index: 145;
+        transform: translateY(105%);
+        transition: transform 0.25s ease;
+        box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.14);
+      }
+      .sidebar-panel.open {
+        transform: translateY(0);
+      }
+      .sidebar-desktop-search {
+        display: none;
+      }
+    }
+
+    @media (min-width: 960px) {
       .sidebar-panel {
         position: sticky;
         top: 18px;
+      }
+      .sidebar-drawer-header {
+        display: none;
       }
     }
 
@@ -194,51 +342,15 @@
       align-items: center;
     }
 
-    .search-box {
-      display: flex;
-      align-items: center;
-      background: var(--bg-subtle);
-      border: 1px solid transparent;
-      border-radius: var(--radius-pill);
-      padding: 9px 14px;
-    }
-
-    .search-box:focus-within {
-      background: #ffffff;
-      border-color: var(--apple-pink);
-    }
-
-    .search-box i.search-icon {
-      color: var(--text-muted);
-      font-size: 13px;
-      margin-right: 9px;
-    }
-
-    .search-box input {
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 14px;
-      width: 100%;
-      color: var(--text-primary);
-    }
-
-    .clear-btn {
-      color: var(--text-muted);
-      font-size: 14px;
-      cursor: pointer;
-      display: none;
-      padding-left: 6px;
-    }
-
     .sort-select {
       width: 100%;
-      padding: 9px 12px;
+      min-height: 42px;
+      padding: 8px 12px;
       border-radius: var(--radius-md);
       background: var(--bg-subtle);
       color: var(--text-primary);
       border: 1px solid var(--border-subtle);
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 600;
       outline: none;
       cursor: pointer;
@@ -247,7 +359,7 @@
     .filter-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .filter-group-label {
@@ -259,21 +371,22 @@
     .pills-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
     .pill {
       background: var(--pill-bg);
       border: none;
       color: var(--text-primary);
-      padding: 6px 12px;
+      min-height: 36px;
+      padding: 6px 14px;
       border-radius: var(--radius-pill);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
     .pill:hover {
@@ -302,14 +415,15 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 190px;
+      max-height: 180px;
       overflow-y: auto;
     }
 
     .recent-viewed-item {
       background: var(--bg-subtle);
       border-radius: var(--radius-sm);
-      padding: 7px 10px;
+      min-height: 40px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -317,12 +431,8 @@
       cursor: pointer;
     }
 
-    .recent-viewed-item:hover {
-      background: var(--pill-hover);
-    }
-
     .recent-viewed-title {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
@@ -330,7 +440,7 @@
     }
 
     .recent-viewed-key {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--apple-pink);
       flex-shrink: 0;
@@ -340,24 +450,20 @@
       background: var(--bg-subtle);
       border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
+      min-height: 42px;
       padding: 8px 12px;
       border-radius: var(--radius-pill);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       width: 100%;
-    }
-
-    .reset-link-btn:hover {
-      color: var(--text-primary);
-      background: var(--pill-hover);
     }
 
     .tracklist-card {
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 12px;
+      padding: 10px;
       box-shadow: var(--shadow-card);
     }
 
@@ -365,8 +471,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 4px 12px 10px;
+      gap: 8px;
+      padding: 4px 8px 10px;
       border-bottom: 1px solid var(--border-subtle);
       margin-bottom: 6px;
       flex-wrap: wrap;
@@ -382,23 +488,18 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
     }
 
     .sort-chip {
       background: var(--bg-subtle);
       border: 1px solid transparent;
       color: var(--text-secondary);
-      padding: 5px 12px;
+      min-height: 34px;
+      padding: 4px 12px;
       border-radius: var(--radius-pill);
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-    }
-
-    .sort-chip:hover {
-      color: var(--text-primary);
-      background: var(--pill-hover);
     }
 
     .sort-chip.active {
@@ -409,7 +510,7 @@
 
     .tracklist-header {
       display: none;
-      grid-template-columns: minmax(200px, 2.2fr) 115px 155px 200px;
+      grid-template-columns: minmax(200px, 2.2fr) 95px 150px 220px;
       gap: 12px;
       padding: 4px 12px 8px;
       border-bottom: 1px solid var(--border-subtle);
@@ -429,27 +530,37 @@
     .hymn-list {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
     }
 
+    /* 手機版雙層卡片排版，避免長歌名與操作按鈕互擠 */
     .track-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 12px;
       border-radius: var(--radius-md);
+      border-bottom: 1px solid var(--border-subtle);
       transition: background-color 0.15s ease;
+    }
+
+    .track-row:last-child {
+      border-bottom: none;
     }
 
     .track-row:hover {
       background: var(--bg-hover);
     }
 
+    /* iPad 與桌機 ( >= 768px ) 單行網格排版 */
     @media (min-width: 768px) {
       .track-row {
         display: grid;
-        grid-template-columns: minmax(200px, 2.2fr) 115px 155px 200px;
+        grid-template-columns: minmax(200px, 2.2fr) 95px 150px 220px;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-bottom: none;
       }
     }
 
@@ -461,8 +572,8 @@
     }
 
     .key-badge-box {
-      min-width: 40px;
-      height: 36px;
+      min-width: 44px;
+      height: 40px;
       padding: 0 8px;
       border-radius: var(--radius-sm);
       background: var(--apple-pink-soft);
@@ -471,7 +582,7 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 13px;
+      font-size: 14px;
       flex-shrink: 0;
       border: 1px solid rgba(250, 35, 59, 0.18);
     }
@@ -482,26 +593,31 @@
     }
 
     .hymn-title {
-      font-size: 15px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
       cursor: pointer;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    @media (min-width: 768px) {
+      .hymn-title {
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     .hymn-title:hover {
       color: var(--apple-pink);
-      text-decoration: underline;
     }
 
     .track-sub-meta {
       font-size: 12px;
       color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.4;
     }
 
     .mobile-meta-inline {
@@ -514,38 +630,31 @@
       }
     }
 
-    .track-lang-col {
+    .track-lang-col, .track-stats-col {
       display: none;
-      align-items: center;
     }
 
     @media (min-width: 768px) {
       .track-lang-col {
         display: flex;
+        align-items: center;
+      }
+      .track-stats-col {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 12px;
+        color: var(--text-secondary);
       }
     }
 
     .lang-chip {
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
       background: var(--bg-subtle);
       color: var(--text-secondary);
-    }
-
-    .track-stats-col {
-      display: none;
-      flex-direction: column;
-      gap: 2px;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    @media (min-width: 768px) {
-      .track-stats-col {
-        display: flex;
-      }
     }
 
     .track-stats-col b {
@@ -555,37 +664,64 @@
     .track-actions {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: space-between;
       gap: 6px;
-      flex-shrink: 0;
+    }
+
+    @media (min-width: 768px) {
+      .track-actions {
+        justify-content: flex-end;
+      }
+    }
+
+    .track-icon-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .icon-btn {
-      width: 34px;
-      height: 34px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       border: none;
-      background: transparent;
+      background: var(--bg-subtle);
       color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 15px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
 
-    .icon-btn:hover {
-      background: rgba(0, 0, 0, 0.06);
-      color: var(--text-primary);
+    @media (min-width: 768px) {
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+        background: transparent;
+      }
+      .icon-btn:hover {
+        background: rgba(0, 0, 0, 0.06);
+        color: var(--text-primary);
+      }
     }
 
     .icon-btn.fav-active {
       color: var(--apple-pink);
     }
 
-    .icon-btn.yt-btn:hover {
+    .icon-btn.yt-btn {
       color: var(--youtube-red);
-      background: rgba(255, 0, 51, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .icon-btn.yt-btn {
+        color: var(--text-secondary);
+      }
+      .icon-btn.yt-btn:hover {
+        color: var(--youtube-red);
+        background: rgba(255, 0, 51, 0.08);
+      }
     }
 
     .icon-btn.in-setlist {
@@ -594,28 +730,39 @@
     }
 
     .sheet-open-btn {
-      height: 32px;
-      padding: 0 13px;
+      min-height: 40px;
+      padding: 0 18px;
       border-radius: var(--radius-pill);
       border: none;
       background: var(--apple-pink);
       color: #ffffff;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 768px) {
+      .sheet-open-btn {
+        min-height: 34px;
+        padding: 0 14px;
+        font-size: 12px;
+      }
     }
 
     .sheet-open-btn:hover {
       background: var(--apple-pink-hover);
     }
 
+    /* 歌單抽屜（支援 iPhone 安全區域） */
     .setlist-drawer-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.38);
       backdrop-filter: blur(6px);
       display: none;
       justify-content: flex-end;
@@ -628,14 +775,14 @@
 
     .setlist-drawer {
       width: 100%;
-      max-width: 420px;
-      height: 100%;
+      max-width: 430px;
+      height: 100dvh;
       background: #ffffff;
       border-left: 1px solid var(--border-subtle);
-      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.1);
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.12);
       display: flex;
       flex-direction: column;
-      padding: 20px;
+      padding: calc(16px + var(--safe-top)) 18px calc(18px + var(--safe-bottom));
       gap: 12px;
     }
 
@@ -643,18 +790,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 12px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
     .open-all-sheets-btn {
       width: 100%;
+      min-height: 44px;
       padding: 10px 12px;
       border-radius: var(--radius-md);
       border: 1px solid rgba(250, 35, 59, 0.25);
       background: var(--apple-pink-soft);
       color: var(--apple-pink);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -663,13 +811,10 @@
       gap: 7px;
     }
 
-    .open-all-sheets-btn:hover {
-      background: rgba(250, 35, 59, 0.16);
-    }
-
     .setlist-items {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -693,18 +838,14 @@
 
     .setlist-item-title {
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .setlist-item-title:hover {
-      color: var(--apple-pink);
-    }
-
     .setlist-item-meta {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-secondary);
       margin-top: 2px;
     }
@@ -713,18 +854,16 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--border-subtle);
     }
 
-    .btn-pink-full {
+    .btn-pink-full, .btn-light-full {
       width: 100%;
-      padding: 11px 14px;
+      min-height: 44px;
+      padding: 10px 14px;
       border-radius: var(--radius-pill);
-      border: none;
-      background: var(--apple-pink);
-      color: #ffffff;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -733,30 +872,21 @@
       gap: 7px;
     }
 
-    .btn-pink-full:hover {
-      background: var(--apple-pink-hover);
+    .btn-pink-full {
+      border: none;
+      background: var(--apple-pink);
+      color: #ffffff;
     }
 
     .btn-light-full {
-      width: 100%;
-      padding: 9px 14px;
-      border-radius: var(--radius-pill);
       border: 1px solid var(--border-subtle);
       background: var(--bg-subtle);
       color: var(--text-primary);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
     }
 
-    .btn-light-full:hover {
-      background: var(--pill-hover);
-    }
-
+    /* 密碼視窗 */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -782,7 +912,7 @@
       border-radius: var(--radius-lg);
       padding: 24px;
       width: 100%;
-      max-width: 350px;
+      max-width: 360px;
       text-align: center;
       box-shadow: 0 20px 44px rgba(0, 0, 0, 0.16);
       border: 1px solid var(--border-subtle);
@@ -790,6 +920,7 @@
 
     .password-input {
       width: 100%;
+      min-height: 46px;
       padding: 11px 14px;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
@@ -808,7 +939,7 @@
 
     .error-msg {
       color: var(--apple-pink);
-      font-size: 12px;
+      font-size: 13px;
       display: none;
       margin-bottom: 10px;
     }
@@ -821,9 +952,10 @@
 
     .modal-btn {
       flex: 1;
+      min-height: 44px;
       padding: 10px;
       border-radius: var(--radius-pill);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       border: none;
       cursor: pointer;
@@ -839,9 +971,11 @@
       color: #ffffff;
     }
 
+    /* iPad / iPhone 友善 PDF 看譜器 */
     .pdf-modal-overlay {
       position: fixed;
       inset: 0;
+      height: 100dvh;
       background: #e8e8ed;
       display: flex;
       flex-direction: column;
@@ -860,34 +994,35 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 16px;
-      background: rgba(255, 255, 255, 0.94);
+      padding: calc(8px + var(--safe-top)) 12px 8px;
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-subtle);
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .pdf-title-area {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
-      flex: 1;
+      flex: 1 1 200px;
     }
 
     .wakelock-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       font-size: 11px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: var(--radius-pill);
       background: var(--apple-pink-soft);
       color: var(--apple-pink);
       border: 1px solid rgba(250, 35, 59, 0.25);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .wakelock-pill.fallback {
@@ -900,11 +1035,10 @@
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 16px;
+      gap: 8px;
+      padding: 8px 12px;
       background: #ffffff;
       border-bottom: 1px solid var(--border-subtle);
-      flex-wrap: wrap;
     }
 
     .setlist-viewer-bar.active {
@@ -916,10 +1050,12 @@
       align-items: center;
       gap: 6px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       flex: 1;
     }
 
     .setlist-tab-btn {
+      min-height: 36px;
       padding: 5px 12px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--border-subtle);
@@ -929,6 +1065,7 @@
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .setlist-tab-btn.active {
@@ -941,14 +1078,16 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .pdf-toolbar button {
       background: var(--bg-subtle);
       border: 1px solid var(--border-subtle);
       color: var(--text-primary);
-      padding: 7px 11px;
+      min-height: 38px;
+      padding: 6px 12px;
       border-radius: var(--radius-pill);
       font-size: 12px;
       font-weight: 600;
@@ -956,10 +1095,8 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-    }
-
-    .pdf-toolbar button:hover {
-      background: var(--pill-hover);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .pdf-toolbar button.active-mode {
@@ -971,7 +1108,8 @@
     .pdf-toolbar button.btn-close {
       background: var(--apple-pink-soft);
       color: var(--apple-pink);
-      border-color: rgba(250, 35, 59, 0.2);
+      border-color: rgba(250, 35, 59, 0.25);
+      font-weight: 700;
     }
 
     .pdf-stage-body {
@@ -984,39 +1122,46 @@
     .pdf-container {
       flex: 1;
       overflow: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 16px 56px;
-      touch-action: pan-y;
+      padding: 12px 12px calc(24px + var(--safe-bottom));
     }
 
-    @media (max-width: 640px) {
+    @media (min-width: 768px) {
       .pdf-container {
-        padding: 12px 44px;
+        padding: 16px 58px calc(24px + var(--safe-bottom));
       }
     }
 
+    /* iPad / 桌機側邊大翻頁按鈕；iPhone 改為底部懸浮翻頁列避免遮擋譜面 */
     .stage-side-nav-btn {
       position: fixed;
-      top: 54%;
+      top: 55%;
       transform: translateY(-50%);
-      width: 44px;
-      height: 88px;
+      width: 46px;
+      height: 92px;
       border-radius: 14px;
       border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       color: var(--text-primary);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
       font-size: 18px;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       z-index: 210;
     }
 
-    .stage-side-nav-btn:hover {
+    @media (min-width: 768px) {
+      .stage-side-nav-btn {
+        display: flex;
+      }
+    }
+
+    .stage-side-nav-btn:active, .stage-side-nav-btn:hover {
       background: var(--apple-pink);
       color: #ffffff;
       border-color: var(--apple-pink);
@@ -1024,6 +1169,43 @@
 
     .stage-side-nav-btn.prev { left: 8px; }
     .stage-side-nav-btn.next { right: 8px; }
+
+    .mobile-bottom-page-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px calc(8px + var(--safe-bottom));
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (min-width: 768px) {
+      .mobile-bottom-page-bar {
+        display: none;
+      }
+    }
+
+    .mobile-page-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .mobile-page-btn:active {
+      background: var(--apple-pink);
+      color: #ffffff;
+    }
 
     canvas {
       max-width: 100%;
@@ -1035,15 +1217,15 @@
 
     .scroll-top-btn {
       position: fixed;
-      bottom: 22px;
-      right: 22px;
-      width: 42px;
-      height: 42px;
+      bottom: calc(20px + var(--safe-bottom));
+      right: 18px;
+      width: 44px;
+      height: 44px;
       background: var(--apple-pink);
       border: none;
       border-radius: 50%;
       color: #ffffff;
-      font-size: 15px;
+      font-size: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1066,7 +1248,7 @@
       text-align: center;
       padding: 40px 16px;
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 14px;
     }
 
     .spinner {
@@ -1097,7 +1279,7 @@
       <div class="hero-actions">
         <div id="authStatusBadge" class="unlock-badge" onclick="openPasswordModal('unlock_only', '解鎖詩歌檢索庫', '輸入一次密碼即可瀏覽與下載')">
           <i class="fa-solid fa-lock"></i>
-          <span>點擊解鎖樂譜</span>
+          <span>點擊解鎖</span>
         </div>
         <button class="setlist-trigger-btn" onclick="toggleSetlistDrawer(true)">
           <i class="fa-solid fa-list-check"></i>
@@ -1108,13 +1290,34 @@
     </div>
   </div>
 
+  <!-- iPhone / 直向 iPad 專屬頂部搜尋與篩選列 -->
+  <div class="mobile-quick-bar">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="search" id="mobileSearchInput" placeholder="搜尋歌名、機構、Key..." oninput="syncSearch(this.value)">
+      <i class="fa-solid fa-circle-xmark clear-btn" id="mobileClearBtn" onclick="clearSearch()"></i>
+    </div>
+    <button class="mobile-filter-trigger" onclick="toggleFilterDrawer(true)">
+      <i class="fa-solid fa-sliders"></i>
+      <span>篩選</span>
+      <span class="filter-count-dot" id="activeFilterCountDot">0</span>
+    </button>
+  </div>
+
   <div class="workspace-layout">
-    <aside class="sidebar-panel">
-      <div>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleFilterDrawer(false)"></div>
+
+    <aside class="sidebar-panel" id="sidebarPanel">
+      <div class="sidebar-drawer-header">
+        <strong style="font-size:16px;">篩選與排序</strong>
+        <button class="icon-btn" onclick="toggleFilterDrawer(false)" aria-label="關閉篩選"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="sidebar-desktop-search">
         <div class="sidebar-section-title"><span>搜尋詩歌</span></div>
         <div class="search-box">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input type="text" id="searchInput" placeholder="歌名、機構、Key 或語言...">
+          <input type="search" id="searchInput" placeholder="歌名、機構、Key 或語言..." oninput="syncSearch(this.value)">
           <i class="fa-solid fa-circle-xmark clear-btn" id="clearSearchBtn" onclick="clearSearch()"></i>
         </div>
       </div>
@@ -1154,7 +1357,7 @@
       <div class="recent-viewed-box">
         <div class="sidebar-section-title">
           <span><i class="fa-regular fa-clock" style="margin-right:4px;"></i> 最近瀏覽</span>
-          <button onclick="clearRecentViewed()" style="background:none;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;">清除</button>
+          <button onclick="clearRecentViewed()" style="background:none;border:none;color:var(--text-muted);font-size:12px;cursor:pointer;padding:4px;">清除</button>
         </div>
         <div class="recent-viewed-list" id="recentViewedContainer"></div>
       </div>
@@ -1225,8 +1428,8 @@
     <div class="modal">
       <h3 id="modalTitle" style="font-size:18px; font-weight:700;">輸入樂譜密碼</h3>
       <p id="modalFileName" style="font-size:13px; color:var(--text-secondary); margin-top:4px;">樂譜檔名</p>
-      <input type="password" id="passwordInput" class="password-input" placeholder="請輸入密碼">
-      <p style="font-size:11px; color:var(--text-muted);">驗證一次後，本次瀏覽期間無需再次輸入</p>
+      <input type="password" inputmode="numeric" id="passwordInput" class="password-input" placeholder="請輸入密碼">
+      <p style="font-size:12px; color:var(--text-muted);">驗證一次後，本次瀏覽期間無需再次輸入</p>
       <div class="error-msg" id="errorMsg">密碼錯誤，請再試一次</div>
       <div class="modal-buttons">
         <button class="modal-btn btn-cancel" onclick="closeModal()">取消</button>
@@ -1240,18 +1443,18 @@
       <div class="pdf-title-area">
         <span id="pdfTitleDisplay" style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">樂譜預覽</span>
         <span id="wakeLockStatus" class="wakelock-pill fallback">
-          <i class="fa-solid fa-mobile-screen"></i> 螢幕防休眠檢查中
+          <i class="fa-solid fa-mobile-screen"></i> 檢查中
         </span>
       </div>
 
       <div class="pdf-toolbar-controls">
         <button onclick="changePage(-1)" title="上一頁"><i class="fa-solid fa-chevron-left"></i></button>
-        <span id="pageNumDisplay" style="font-size:12px; font-variant-numeric: tabular-nums; padding:0 4px;">1 / 1</span>
+        <span id="pageNumDisplay" style="font-size:12px; font-variant-numeric: tabular-nums; padding:0 4px; white-space:nowrap;">1 / 1</span>
         <button onclick="changePage(1)" title="下一頁"><i class="fa-solid fa-chevron-right"></i></button>
         <button onclick="adjustZoom(-0.25)" title="縮小"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
         <button onclick="adjustZoom(0.25)" title="放大"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
-        <button id="stageFullscreenBtn" onclick="toggleStageFullscreen()" title="台上全螢幕看譜模式">
-          <i class="fa-solid fa-expand"></i> 全螢幕看譜
+        <button id="stageFullscreenBtn" onclick="toggleStageFullscreen()">
+          <i class="fa-solid fa-expand"></i> 全螢幕
         </button>
         <button onclick="triggerPdfDownload(selectedPdfUrl, selectedFileName)" title="下載 PDF"><i class="fa-solid fa-download"></i></button>
         <button class="btn-close" onclick="closePdfViewer()">關閉</button>
@@ -1270,6 +1473,12 @@
         <canvas id="pdfCanvas"></canvas>
       </div>
       <button class="stage-side-nav-btn next" onclick="changePage(1)" title="下一頁"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <!-- iPhone 專屬底部大翻頁按鈕 -->
+    <div class="mobile-bottom-page-bar">
+      <button class="mobile-page-btn" onclick="changePage(-1)"><i class="fa-solid fa-chevron-left"></i> 上一頁</button>
+      <button class="mobile-page-btn" onclick="changePage(1)">下一頁 <i class="fa-solid fa-chevron-right"></i></button>
     </div>
   </div>
 
@@ -1298,6 +1507,7 @@
     let isUnlocked = sessionStorage.getItem(STORAGE_KEYS.AUTH) === 'true';
 
     let currentSort = 'count';
+    let searchQuery = '';
     const filters = { lang: new Set(), key: new Set(), artist: new Set() };
     let onlyFavorites = false;
     let sheetSyncFailed = false;
@@ -1330,8 +1540,27 @@
       const badge = document.getElementById('authStatusBadge');
       badge.classList.toggle('unlocked', isUnlocked);
       badge.innerHTML = isUnlocked
-        ? `<i class="fa-solid fa-lock-open"></i><span>已解鎖樂譜</span>`
-        : `<i class="fa-solid fa-lock"></i><span>點擊解鎖樂譜</span>`;
+        ? `<i class="fa-solid fa-lock-open"></i><span>已解鎖</span>`
+        : `<i class="fa-solid fa-lock"></i><span>點擊解鎖</span>`;
+    }
+
+    function toggleFilterDrawer(show) {
+      document.getElementById('sidebarPanel').classList.toggle('open', show);
+      document.getElementById('sidebarBackdrop').classList.toggle('active', show);
+    }
+
+    function syncSearch(val) {
+      searchQuery = val;
+      document.getElementById('searchInput').value = val;
+      document.getElementById('mobileSearchInput').value = val;
+      const showClear = Boolean(val.trim());
+      document.getElementById('clearSearchBtn').style.display = showClear ? 'block' : 'none';
+      document.getElementById('mobileClearBtn').style.display = showClear ? 'block' : 'none';
+      renderHymns();
+    }
+
+    function clearSearch() {
+      syncSearch('');
     }
 
     function buildExportCsvUrl(rawUrl) {
@@ -1511,11 +1740,17 @@
       renderGroup('langPills', langs, 'lang', filters.lang);
       renderGroup('keyPills', keys, 'key', filters.key);
       renderGroup('artistPills', artists, 'artist', filters.artist);
+
+      const activeCount = filters.lang.size + filters.key.size + filters.artist.size + (onlyFavorites ? 1 : 0);
+      const dot = document.getElementById('activeFilterCountDot');
+      dot.innerText = activeCount;
+      dot.classList.toggle('show', activeCount > 0);
     }
 
     function toggleFilter(type, value) {
       if (type === 'ALL') {
         filters.lang.clear(); filters.key.clear(); filters.artist.clear(); onlyFavorites = false;
+        clearSearch();
       } else if (type === 'FAV') {
         onlyFavorites = !onlyFavorites;
       } else if (filters[type]) {
@@ -1534,8 +1769,7 @@
 
     function renderHymns() {
       const container = document.getElementById('hymnList');
-      const query = document.getElementById('searchInput').value.toLowerCase().trim();
-      document.getElementById('clearSearchBtn').style.display = query ? 'block' : 'none';
+      const query = searchQuery.toLowerCase().trim();
 
       const filtered = hymnsData.filter(item =>
         (!query || [item.title, item.artist, item.key, item.language].some(f => f.toLowerCase().includes(query))) &&
@@ -1549,7 +1783,7 @@
       );
 
       document.getElementById('countText').innerText = sheetSyncFailed
-        ? `共 ${filtered.length} 首樂譜 • 使用紀錄未能同步（請確認 Google 試算表已設為公開可檢視）`
+        ? `共 ${filtered.length} 首樂譜 • 使用紀錄未能同步`
         : `共 ${filtered.length} 首樂譜`;
 
       if (!filtered.length) {
@@ -1569,17 +1803,19 @@
                 <div class="hymn-title" onclick="openSingleHymn('${sid}', 'preview')">${escapeHtml(item.title)}</div>
                 <div class="track-sub-meta">
                   <span>${escapeHtml(item.artist)}</span>
-                  <span class="mobile-meta-inline">${item.language !== '未分類' ? `• ${escapeHtml(item.language)}` : ''} • 使用 ${item.singCount} 次</span>
+                  <span class="mobile-meta-inline">${item.language !== '未分類' ? ` • ${escapeHtml(item.language)}` : ''} • 使用 ${item.singCount} 次</span>
                 </div>
               </div>
             </div>
             <div class="track-lang-col"><span class="lang-chip">${item.language !== '未分類' ? escapeHtml(item.language) : '-'}</span></div>
             <div class="track-stats-col"><span>使用 <b>${item.singCount}</b> 次</span><span style="font-size:11px;">最近: ${escapeHtml(item.lastSung)}</span></div>
             <div class="track-actions">
-              <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
-              <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFav('${sid}', this)" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
-              <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlistItem('${sid}')" title="${inSet ? '移出歌單' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
-              <button class="icon-btn" onclick="openSingleHymn('${sid}', 'download')" title="下載樂譜"><i class="fa-solid fa-arrow-down-to-line"></i></button>
+              <div class="track-icon-group">
+                <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
+                <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFav('${sid}', this)" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
+                <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlistItem('${sid}')" title="${inSet ? '移出歌單' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
+                <button class="icon-btn" onclick="openSingleHymn('${sid}', 'download')" title="下載樂譜"><i class="fa-solid fa-arrow-down-to-line"></i></button>
+              </div>
               <button class="sheet-open-btn" onclick="openSingleHymn('${sid}', 'preview')">看譜</button>
             </div>
           </div>
@@ -1590,6 +1826,7 @@
     function openSingleHymn(id, action) {
       const h = hymnsData.find(x => x.id === id) || recentViewed.find(x => x.id === id);
       if (!h) return;
+      toggleFilterDrawer(false);
       activeSetlistIndex = null;
       updateSetlistViewerBar();
       handleProtectedAction(action, h.downloadUrl, h.title, h.fileName, h);
@@ -1655,7 +1892,10 @@
     }
 
     function toggleSetlistDrawer(show) {
-      if (show) renderSetlistItems();
+      if (show) {
+        toggleFilterDrawer(false);
+        renderSetlistItems();
+      }
       document.getElementById('setlistDrawerOverlay').classList.toggle('active', show);
     }
 
@@ -1764,6 +2004,7 @@
       const isFav = favorites.includes(id);
       btn.classList.toggle('fav-active', isFav);
       btn.querySelector('i').className = `${isFav ? 'fa-solid' : 'fa-regular'} fa-heart`;
+      generateFilterPills();
       if (onlyFavorites) renderHymns();
     }
 
@@ -1836,24 +2077,25 @@
         try {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
           statusEl.className = 'wakelock-pill';
-          statusEl.innerHTML = `<i class="fa-solid fa-sun"></i> 防休眠已啟用`;
+          statusEl.innerHTML = `<i class="fa-solid fa-sun"></i> 防休眠`;
           wakeLockSentinel.addEventListener('release', () => {
             if (document.getElementById('pdfModalOverlay').classList.contains('active')) {
               statusEl.className = 'wakelock-pill fallback';
-              statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> 防休眠已釋放，請留意螢幕鎖定`;
+              statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> 防休眠已釋放`;
             }
           });
           return;
         } catch {}
       }
       statusEl.className = 'wakelock-pill fallback';
-      statusEl.innerHTML = `<i class="fa-solid fa-circle-info"></i> 請在裝置設定保持螢幕恆亮`;
+      statusEl.innerHTML = `<i class="fa-solid fa-circle-info"></i> 請保持螢幕恆亮`;
     }
 
     async function loadPdfInViewer(url, title) {
       document.getElementById('pdfTitleDisplay').innerText = title;
       document.getElementById('pdfModalOverlay').classList.add('active');
-      currentScale = window.innerWidth < 600 ? 1.2 : 1.5;
+      document.body.style.overflow = 'hidden';
+      currentScale = window.innerWidth < 768 ? 1.35 : 1.65;
       await enableScreenWakeLock();
       try {
         pdfDoc = await pdfjsLib.getDocument(url).promise;
@@ -1872,10 +2114,14 @@
       try {
         const page = await pdfDoc.getPage(num);
         const canvas = document.getElementById('pdfCanvas');
-        const viewport = page.getViewport({ scale: currentScale });
-        canvas.height = viewport.height; canvas.width = viewport.width;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = page.getViewport({ scale: currentScale * dpr });
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        canvas.style.width = `${Math.round(viewport.width / dpr)}px`;
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
         document.getElementById('pageNumDisplay').innerText = `${num} / ${pdfDoc.numPages}`;
+        document.getElementById('pdfSwipeContainer').scrollTop = 0;
       } finally {
         isRenderingPage = false;
         if (pendingPageNum !== null && pendingPageNum !== num) {
@@ -1892,7 +2138,7 @@
 
     function adjustZoom(delta) {
       if (!pdfDoc) return;
-      currentScale = Math.min(2.6, Math.max(0.8, Number((currentScale + delta).toFixed(2))));
+      currentScale = Math.min(2.8, Math.max(0.8, Number((currentScale + delta).toFixed(2))));
       renderPdfPage(pageNum);
     }
 
@@ -1901,7 +2147,7 @@
       const btn = document.getElementById('stageFullscreenBtn');
       const isStage = overlay.classList.toggle('stage-fullscreen');
       btn.classList.toggle('active-mode', isStage);
-      btn.innerHTML = isStage ? `<i class="fa-solid fa-compress"></i> 退出全螢幕看譜` : `<i class="fa-solid fa-expand"></i> 全螢幕看譜`;
+      btn.innerHTML = isStage ? `<i class="fa-solid fa-compress"></i> 退出` : `<i class="fa-solid fa-expand"></i> 全螢幕`;
       try {
         if (isStage && document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen();
         else if (!isStage && document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
@@ -1911,30 +2157,32 @@
     async function closePdfViewer() {
       const overlay = document.getElementById('pdfModalOverlay');
       overlay.classList.remove('active', 'stage-fullscreen');
+      document.body.style.overflow = '';
       activeSetlistIndex = null;
       pendingPageNum = null;
       updateSetlistViewerBar();
       const btn = document.getElementById('stageFullscreenBtn');
       btn.classList.remove('active-mode');
-      btn.innerHTML = `<i class="fa-solid fa-expand"></i> 全螢幕看譜`;
+      btn.innerHTML = `<i class="fa-solid fa-expand"></i> 全螢幕`;
       if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
       if (document.fullscreenElement && document.exitFullscreen) { try { await document.exitFullscreen(); } catch {} }
     }
 
     const swipeContainer = document.getElementById('pdfSwipeContainer');
     swipeContainer.addEventListener('touchstart', e => {
-      if (e.touches.length) { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
     }, { passive: true });
     swipeContainer.addEventListener('touchend', e => {
-      if (!e.changedTouches.length) return;
+      if (e.changedTouches.length !== 1) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
       if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) changePage(dx < 0 ? 1 : -1);
     }, { passive: true });
 
     window.addEventListener('scroll', () => document.getElementById('scrollTopBtn').classList.toggle('show', window.scrollY > 300));
-    document.getElementById('searchInput').addEventListener('input', renderHymns);
-    function clearSearch() { const i = document.getElementById('searchInput'); i.value = ''; renderHymns(); i.focus(); }
     document.getElementById('passwordInput').addEventListener('keyup', e => { if (e.key === 'Enter') verifyAndExecute(); });
     document.addEventListener('keydown', e => {
       if (!document.getElementById('pdfModalOverlay').classList.contains('active')) return;
