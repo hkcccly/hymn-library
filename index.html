@@ -178,6 +178,7 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
 
     .sidebar-drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
@@ -201,7 +202,12 @@
     }
 
     @media (min-width: 960px) {
-      .sidebar-panel { position: sticky; top: 18px; max-height: calc(100dvh - 36px); }
+      .sidebar-panel {
+        position: relative;
+        top: auto;
+        max-height: none;
+        overflow-y: visible;
+      }
       .sidebar-drawer-header { display: none; }
     }
 
@@ -825,7 +831,7 @@
       <div class="setlist-footer">
         <button class="btn-pink-full" id="copySetlistBtn" onclick="copySetlistText()"><i class="fa-regular fa-copy"></i> 複製純文字歌單</button>
         <button class="btn-light-full" id="batchDownloadBtn" onclick="batchDownloadSetlist()"><i class="fa-solid fa-download"></i> 一鍵下載歌單樂譜</button>
-        <button class="btn-light-full" onclick="setlist=[];saveSetlist();">清空歌單</button>
+        <button class="btn-light-full" onclick="clearSetlist()">清空歌單</button>
       </div>
     </div>
   </div>
@@ -1138,4 +1144,398 @@
               <div class="key-badge-box">${esc(i.key)}</div>
               <div class="track-text">
                 <div class="hymn-title" onclick="openSingleHymn('${sid}','preview')">${esc(i.title)}</div>
-                <div class="track-sub-meta"><span>${esc(i.artist)}</span><span
+                <div class="track-sub-meta"><span>${esc(i.artist)}</span><span class="mobile-meta-inline"> • ${esc(i.language)} • ${i.singCount} 次</span></div>
+              </div>
+            </div>
+            <div class="track-lang-col"><span class="lang-chip">${esc(i.language)}</span></div>
+            <div class="track-stats-col"><span>使用 <b>${i.singCount}</b> 次</span><span>最近：${esc(i.lastSung)}</span></div>
+            <div class="track-actions">
+              <div class="track-icon-group">
+                <button class="icon-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFavorite('${sid}')" title="收藏"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
+                <button class="icon-btn yt-btn" onclick="searchOnYouTube('${sid}')" title="YouTube 搜尋"><i class="fa-brands fa-youtube"></i></button>
+                <button class="icon-btn ${inSet ? 'in-setlist' : ''}" onclick="toggleSetlist('${sid}')" title="${inSet ? '從歌單移除' : '加入歌單'}"><i class="fa-solid ${inSet ? 'fa-check' : 'fa-plus'}"></i></button>
+              </div>
+              <button class="sheet-open-btn" onclick="openSingleHymn('${sid}','preview')"><i class="fa-regular fa-eye"></i><span>看譜</span></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleFavorite(id) {
+      favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+      localStorage.setItem(KEYS.FAV, JSON.stringify(favorites));
+      renderHymns();
+    }
+
+    function toggleSetlist(id) {
+      const h = hymnsData.find(x => x.id === id);
+      if (!h) return;
+      const idx = setlist.findIndex(x => x.id === id);
+      if (idx >= 0) setlist.splice(idx, 1);
+      else setlist.push({ id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName });
+      saveSetlist();
+    }
+
+    function saveSetlist() {
+      localStorage.setItem(KEYS.SETLIST, JSON.stringify(setlist));
+      updateSetlistBadge();
+      renderSetlistDrawer();
+      renderHymns();
+    }
+
+    function clearSetlist() {
+      setlist = [];
+      saveSetlist();
+    }
+
+    function updateSetlistBadge() {
+      document.getElementById('setlistCountBadge').innerText = `(${setlist.length})`;
+    }
+
+    function toggleSetlistDrawer(show) {
+      document.getElementById('setlistDrawerOverlay').classList.toggle('active', show);
+      if (show) renderSetlistDrawer();
+    }
+
+    function renderSetlistDrawer() {
+      const box = document.getElementById('setlistItemsContainer');
+      if (!setlist.length) {
+        box.innerHTML = `<div class="empty-state"><p>歌單暫存區目前是空的</p></div>`;
+        return;
+      }
+      box.innerHTML = setlist.map((s, i) => `
+        <div class="setlist-item-card">
+          <div class="setlist-item-info" onclick="openSetlistAtIndex(${i})">
+            <div class="setlist-item-title">${i + 1}. ${esc(s.title)}</div>
+            <div class="setlist-item-meta">${esc(s.artist)} • Key: ${esc(s.key)}</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="icon-btn" onclick="moveSetlistItem(${i},-1)" ${i === 0 ? 'disabled' : ''} title="上移"><i class="fa-solid fa-arrow-up"></i></button>
+            <button class="icon-btn" onclick="moveSetlistItem(${i},1)" ${i === setlist.length - 1 ? 'disabled' : ''} title="下移"><i class="fa-solid fa-arrow-down"></i></button>
+            <button class="icon-btn" onclick="toggleSetlist('${escAttr(s.id)}')" title="移除"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function moveSetlistItem(idx, dir) {
+      const t = idx + dir;
+      if (t < 0 || t >= setlist.length) return;
+      [setlist[idx], setlist[t]] = [setlist[t], setlist[idx]];
+      saveSetlist();
+    }
+
+    async function copySetlistText() {
+      if (!setlist.length) return;
+      const txt = setlist.map((s, i) => `${i + 1}. ${s.title} (${s.artist} / ${s.key})`).join('\n');
+      try {
+        await navigator.clipboard.writeText(txt);
+        const btn = document.getElementById('copySetlistBtn');
+        const orig = btn.innerHTML;
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> 已複製歌單`;
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+      } catch {
+        alert(txt);
+      }
+    }
+
+    function recordRecentViewed(meta) {
+      if (!meta || !meta.id) return;
+      recentViewed = [meta, ...recentViewed.filter(x => x.id !== meta.id)].slice(0, 8);
+      localStorage.setItem(KEYS.RECENT, JSON.stringify(recentViewed));
+      renderRecentViewed();
+    }
+
+    function clearRecentViewed() {
+      recentViewed = [];
+      localStorage.removeItem(KEYS.RECENT);
+      renderRecentViewed();
+    }
+
+    function renderRecentViewed() {
+      const el = document.getElementById('recentViewedContainer');
+      if (!recentViewed.length) {
+        el.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:4px 0;">尚無瀏覽紀錄</div>`;
+        return;
+      }
+      el.innerHTML = recentViewed.map(item => `
+        <div class="recent-viewed-item" onclick="openSingleHymn('${escAttr(item.id)}','preview')">
+          <span class="recent-viewed-title">${esc(item.title)}</span>
+          <span class="recent-viewed-key">${esc(item.key || 'N/A')}</span>
+        </div>
+      `).join('');
+    }
+
+    function openPasswordModal(action, title, fileName) {
+      currentAction = action;
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalFileName').innerText = fileName;
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('errorMsg').style.display = 'none';
+      document.getElementById('modalOverlay').classList.add('active');
+      setTimeout(() => document.getElementById('passwordInput').focus(), 80);
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+      if (currentAction !== 'unlock_only') {
+        pendingHymnMeta = null;
+        activeSetlistIndex = null;
+      }
+    }
+
+    function verifyAndExecute() {
+      const val = document.getElementById('passwordInput').value.trim();
+      if (val !== CONFIG.DOWNLOAD_PASSWORD) {
+        document.getElementById('errorMsg').style.display = 'block';
+        return;
+      }
+      isUnlocked = true;
+      sessionStorage.setItem(KEYS.AUTH, 'true');
+      updateAuthUI();
+      const action = currentAction;
+      const meta = pendingHymnMeta;
+      const sIdx = activeSetlistIndex;
+      document.getElementById('modalOverlay').classList.remove('active');
+      if (action === 'unlock_only') return;
+      if (action === 'setlist_viewer' && sIdx !== null) {
+        launchSetlistViewer(sIdx);
+      } else if (action === 'batch_download') {
+        executeBatchDownload();
+      } else if (meta) {
+        if (action === 'preview') launchSingleViewer(meta);
+        else if (action === 'download') triggerPdfDownload(meta.downloadUrl, meta.fileName);
+      }
+    }
+
+    function openSingleHymn(id, action) {
+      const h = hymnsData.find(x => x.id === id);
+      if (!h) return;
+      const meta = { id: h.id, title: h.title, artist: h.artist, key: h.key, downloadUrl: h.downloadUrl, fileName: h.fileName };
+      if (isUnlocked) {
+        if (action === 'preview') launchSingleViewer(meta);
+        else triggerPdfDownload(meta.downloadUrl, meta.fileName);
+      } else {
+        pendingHymnMeta = meta;
+        activeSetlistIndex = null;
+        openPasswordModal(action, '輸入樂譜密碼', `${h.title} (${h.fileName})`);
+      }
+    }
+
+    function openSetlistAtIndex(idx) {
+      if (!setlist.length) return;
+      const safeIdx = Math.max(0, Math.min(idx, setlist.length - 1));
+      toggleSetlistDrawer(false);
+      if (isUnlocked) {
+        launchSetlistViewer(safeIdx);
+      } else {
+        activeSetlistIndex = safeIdx;
+        pendingHymnMeta = null;
+        openPasswordModal('setlist_viewer', '輸入樂譜密碼', `歌單共 ${setlist.length} 首樂譜`);
+      }
+    }
+
+    function launchSingleViewer(meta) {
+      activeSetlistIndex = null;
+      document.getElementById('setlistViewerBar').classList.remove('active');
+      selectedPdfUrl = meta.downloadUrl;
+      selectedFileName = meta.fileName;
+      recordRecentViewed(meta);
+      document.getElementById('pdfModalOverlay').classList.add('active');
+      loadPdfInViewer(meta.downloadUrl, `${meta.title} (${meta.key})`);
+    }
+
+    function launchSetlistViewer(idx) {
+      if (!setlist.length) return;
+      activeSetlistIndex = Math.max(0, Math.min(idx, setlist.length - 1));
+      const item = setlist[activeSetlistIndex];
+      selectedPdfUrl = item.downloadUrl;
+      selectedFileName = item.fileName;
+      recordRecentViewed(item);
+      document.getElementById('setlistViewerBar').classList.add('active');
+      renderSetlistViewerTabs();
+      document.getElementById('pdfModalOverlay').classList.add('active');
+      loadPdfInViewer(item.downloadUrl, `${activeSetlistIndex + 1}. ${item.title} (${item.key})`);
+    }
+
+    function renderSetlistViewerTabs() {
+      const tabsEl = document.getElementById('setlistViewerTabs');
+      tabsEl.innerHTML = setlist.map((s, i) => `
+        <button class="setlist-tab-btn ${i === activeSetlistIndex ? 'active' : ''}" onclick="launchSetlistViewer(${i})">
+          ${i + 1}. ${esc(s.title)}
+        </button>
+      `).join('');
+    }
+
+    function switchSetlistSong(delta) {
+      if (activeSetlistIndex === null || !setlist.length) return;
+      const next = activeSetlistIndex + delta;
+      if (next < 0 || next >= setlist.length) return;
+      launchSetlistViewer(next);
+    }
+
+    function closePdfViewer() {
+      viewerSessionId++;
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      document.getElementById('pdfModalOverlay').classList.remove('active');
+      pdfDoc = null;
+    }
+
+    async function loadPdfInViewer(url, titleText) {
+      const session = ++viewerSessionId;
+      document.getElementById('pdfTitleDisplay').innerText = titleText || '樂譜預覽';
+      document.getElementById('pdfFallbackBox').style.display = 'none';
+      const banner = document.getElementById('pdfStatusBanner');
+      banner.style.display = 'block';
+      banner.innerText = '正在載入樂譜...';
+      pdfDoc = null;
+      pageNum = 1;
+      try {
+        const loadingTask = pdfjsLib.getDocument(url);
+        const doc = await loadingTask.promise;
+        if (session !== viewerSessionId) return;
+        pdfDoc = doc;
+        banner.style.display = 'none';
+        renderPdfPage(1);
+      } catch (err) {
+        if (session !== viewerSessionId) return;
+        banner.style.display = 'none';
+        document.getElementById('pdfErrorDetail').innerText = err?.message || String(err);
+        document.getElementById('pdfFallbackBox').style.display = 'block';
+      }
+    }
+
+    async function renderPdfPage(num) {
+      if (!pdfDoc) return;
+      if (isRenderingPage) {
+        pendingPageNum = num;
+        return;
+      }
+      isRenderingPage = true;
+      const session = viewerSessionId;
+      try {
+        const page = await pdfDoc.getPage(num);
+        if (session !== viewerSessionId) return;
+        const viewport = page.getViewport({ scale: currentScale });
+        const canvas = document.getElementById('pdfCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        if (session !== viewerSessionId) return;
+        pageNum = num;
+        document.getElementById('pageNumDisplay').innerText = `${pageNum} / ${pdfDoc.numPages}`;
+      } catch (err) {
+        document.getElementById('pdfErrorDetail').innerText = err?.message || String(err);
+        document.getElementById('pdfFallbackBox').style.display = 'block';
+      } finally {
+        isRenderingPage = false;
+        if (pendingPageNum !== null) {
+          const next = pendingPageNum;
+          pendingPageNum = null;
+          renderPdfPage(next);
+        }
+      }
+    }
+
+    function changePage(delta) {
+      if (!pdfDoc) return;
+      const target = pageNum + delta;
+      if (target >= 1 && target <= pdfDoc.numPages) renderPdfPage(target);
+      else if (activeSetlistIndex !== null) switchSetlistSong(delta);
+    }
+
+    function adjustZoom(delta) {
+      currentScale = Math.max(0.75, Math.min(3.0, Number((currentScale + delta).toFixed(2))));
+      if (pdfDoc) renderPdfPage(pageNum);
+    }
+
+    function toggleStageFullscreen() {
+      const el = document.getElementById('pdfModalOverlay');
+      if (!document.fullscreenElement) {
+        el.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    function triggerPdfDownload(url, fileName) {
+      if (!url) return;
+      if (!isUnlocked) {
+        pendingHymnMeta = { downloadUrl: url, fileName: fileName || 'sheet.pdf' };
+        openPasswordModal('download', '輸入樂譜密碼', fileName || '樂譜下載');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || 'sheet.pdf';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function batchDownloadSetlist() {
+      if (!setlist.length) return;
+      if (!isUnlocked) {
+        currentAction = 'batch_download';
+        openPasswordModal('batch_download', '輸入樂譜密碼', `批次下載歌單（${setlist.length} 首）`);
+        return;
+      }
+      executeBatchDownload();
+    }
+
+    function executeBatchDownload() {
+      setlist.forEach((item, idx) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = item.downloadUrl;
+          a.download = item.fileName || `${item.title}.pdf`;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }, idx * 350);
+      });
+    }
+
+    const swipeEl = document.getElementById('pdfSwipeContainer');
+    swipeEl.addEventListener('touchstart', e => {
+      if (e.touches.length > 1) { isMultiTouch = true; return; }
+      isMultiTouch = false;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchStartTime = Date.now();
+    }, { passive: true });
+
+    swipeEl.addEventListener('touchmove', e => {
+      if (e.touches.length > 1) isMultiTouch = true;
+    }, { passive: true });
+
+    swipeEl.addEventListener('touchend', e => {
+      if (isMultiTouch || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const dt = Date.now() - touchStartTime;
+      if (dt < 500 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        changePage(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    document.getElementById('passwordInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') verifyAndExecute();
+    });
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('scrollTopBtn').classList.toggle('show', window.scrollY > 320);
+    }, { passive: true });
+
+    initApp();
+  </script>
+</body>
+</html>
