@@ -16,6 +16,7 @@
       --pink: #007AFF;
       --pink-hover: #0062CC;
       --pink-soft: rgba(0, 122, 255, 0.12);
+      --fav-red: #FF2D55;
       --yt-red: #ff0033;
       --text-primary: #121212;
       --text-secondary: #535353;
@@ -282,6 +283,8 @@
     .pill:hover { background: #e3efff; }
     .pill.active { background: var(--pink); color: #ffffff; font-weight: 700; }
     .pill.active i { color: #ffffff !important; }
+    #favQuickBtn i { color: var(--fav-red); }
+    #favQuickBtn.active { background: var(--fav-red); color: #ffffff; }
 
     .recent-viewed-box { border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
     .recent-viewed-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
@@ -465,7 +468,13 @@
       .icon-btn:hover { background: rgba(0, 0, 0, 0.06); color: var(--text-primary); }
     }
 
-    .icon-btn.fav-active { color: var(--pink); }
+    .icon-btn.fav-btn { color: var(--fav-red); }
+    .icon-btn.fav-active { color: var(--fav-red); background: rgba(255, 45, 85, 0.12); }
+    @media (min-width: 768px) {
+      .icon-btn.fav-btn { background: transparent; }
+      .icon-btn.fav-active { background: rgba(255, 45, 85, 0.1); }
+      .icon-btn.fav-active:hover { background: rgba(255, 45, 85, 0.16); color: var(--fav-red); }
+    }
     .icon-btn.yt-btn { color: var(--yt-red); }
     .icon-btn.in-setlist { color: var(--pink-hover); background: var(--pink-soft); }
 
@@ -581,7 +590,7 @@
     }
 
     .password-input:focus { background: #ffffff; border-color: var(--pink); }
-    .error-msg { color: var(--pink-hover); font-size: 13px; display: none; margin-bottom: 10px; }
+    .error-msg { color: var(--fav-red); font-size: 13px; display: none; margin-bottom: 10px; }
     .modal-buttons { display: flex; gap: 10px; margin-top: 8px; }
     .modal-btn { flex: 1; min-height: 44px; padding: 10px; border-radius: var(--pill); font-size: 14px; font-weight: 700; border: none; cursor: pointer; }
     .btn-cancel { background: var(--bg-subtle); color: var(--text-primary); }
@@ -824,7 +833,7 @@
         <span class="filter-group-label">快速檢視</span>
         <div class="pills-wrap">
           <button class="pill" id="favQuickBtn" onclick="toggleFilter('FAV')">
-            <i class="fa-solid fa-heart" style="color: var(--pink);"></i> 已收藏
+            <i class="fa-solid fa-heart"></i> 已收藏
           </button>
         </div>
       </div>
@@ -873,7 +882,7 @@
       <button class="open-all-sheets-btn" onclick="openSetlistAtIndex(0)"><i class="fa-solid fa-book-open"></i> 全部檢視/下載（歌單連續切換）</button>
       <div class="setlist-items" id="setlistItemsContainer"></div>
       <div class="setlist-footer">
-        <button class="btn-pink-full" id="copySetlistBtn" onclick="copySetlistText()"><i class="fa-regular fa-copy"></i> 複製純文字歌單</button>
+        <button class="btn-pink-full" id="copySetlistBtn" onclick="copySetlistText()"><i class="fa-regular fa-copy"></i> 複製歌單</button>
         <button class="btn-light-full" id="batchDownloadBtn" onclick="batchDownloadSetlist()"><i class="fa-solid fa-download"></i> 一鍵下載歌單樂譜</button>
         <button class="btn-light-full" onclick="clearSetlist()">清空歌單</button>
       </div>
@@ -1184,6 +1193,7 @@
             const latest = hymnMap.get(s.id);
             return {
               ...s,
+              key: latest?.key || s.key || 'N/A',
               yearCount: latest?.yearCount ?? s.yearCount ?? 0,
               lastSung: latest?.lastSung || s.lastSung || '未曾記錄'
             };
@@ -1321,8 +1331,8 @@
 
         const favBtn = document.createElement('button');
         favBtn.type = 'button';
-        favBtn.className = `icon-btn ${isFav ? 'fav-active' : ''}`;
-        favBtn.title = '收藏';
+        favBtn.className = `icon-btn fav-btn ${isFav ? 'fav-active' : ''}`;
+        favBtn.title = isFav ? '取消收藏' : '收藏';
         favBtn.innerHTML = `<i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>`;
         favBtn.addEventListener('click', () => toggleFavorite(i.id));
 
@@ -1364,6 +1374,7 @@
     function toggleFavorite(id) {
       favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
       safeStorageSet(localStorage, KEYS.FAV, favorites);
+      generateFilterPills();
       renderHymns();
     }
 
@@ -1470,12 +1481,15 @@
 
     async function copySetlistText() {
       if (!setlist.length) return;
-      const txt = setlist.map((s, i) => `${i + 1}. ${s.title} (${s.artist} / ${s.key} / 今年 ${s.yearCount ?? 0} 次 / 上次使用：${s.lastSung || '未曾記錄'})`).join('\n');
+      const txt = setlist.map((s, i) => {
+        const k = s.key && s.key !== 'N/A' ? ` (${s.key})` : '';
+        return `${i + 1}. ${s.title}${k}`;
+      }).join('\n');
       try {
         await navigator.clipboard.writeText(txt);
         const btn = document.getElementById('copySetlistBtn');
         const orig = btn.innerHTML;
-        btn.innerHTML = `<i class="fa-solid fa-check"></i> 已複製歌單`;
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> 已複製`;
         setTimeout(() => { btn.innerHTML = orig; }, 1500);
       } catch {
         alert(txt);
@@ -1529,7 +1543,7 @@
       currentAction = 'preview';
     }
 
-    function verifyAndExecute() {
+    async function verifyAndExecute() {
       const val = document.getElementById('passwordInput').value.trim();
       if (val !== CONFIG.DOWNLOAD_PASSWORD) {
         document.getElementById('errorMsg').style.display = 'block';
@@ -1551,10 +1565,10 @@
       if (action === 'setlist_viewer' && sIdx !== null) {
         launchSetlistViewer(sIdx);
       } else if (action === 'batch_download') {
-        executeBatchDownload();
+        await executeBatchDownload();
       } else if (meta) {
         if (action === 'preview') launchSingleViewer(meta);
-        else if (action === 'download') triggerPdfDownload(meta.downloadUrl, meta.fileName);
+        else if (action === 'download') await triggerPdfDownload(meta.downloadUrl, meta.fileName);
       }
     }
 
@@ -1720,21 +1734,46 @@
       }
     }
 
-    function triggerPdfDownload(url, fileName) {
-      if (!url) return;
+    function sanitizeDownloadName(name) {
+      const clean = String(name || 'sheet.pdf').trim() || 'sheet.pdf';
+      return clean.toLowerCase().endsWith('.pdf') ? clean : `${clean}.pdf`;
+    }
+
+    async function triggerPdfDownload(url, fileName, silentFallback = false) {
+      if (!url) return false;
       if (!isUnlocked) {
         pendingHymnMeta = { downloadUrl: url, fileName: fileName || 'sheet.pdf' };
         openPasswordModal('download', '輸入樂譜密碼', fileName || '樂譜下載');
-        return;
+        return false;
       }
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName || 'sheet.pdf';
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const safeName = sanitizeDownloadName(fileName);
+      try {
+        const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = safeName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+        return true;
+      } catch {
+        if (!silentFallback) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = safeName;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+        return false;
+      }
     }
 
     function batchDownloadSetlist() {
@@ -1747,19 +1786,33 @@
       executeBatchDownload();
     }
 
-    function executeBatchDownload() {
-      setlist.forEach((item, idx) => {
-        setTimeout(() => {
-          const a = document.createElement('a');
-          a.href = item.downloadUrl;
-          a.download = item.fileName || `${item.title}.pdf`;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        }, idx * 350);
-      });
+    async function executeBatchDownload() {
+      if (!setlist.length) return;
+      const btn = document.getElementById('batchDownloadBtn');
+      const orig = btn ? btn.innerHTML : '';
+      let successCount = 0;
+
+      for (let idx = 0; idx < setlist.length; idx++) {
+        const item = setlist[idx];
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 下載中 (${idx + 1}/${setlist.length})...`;
+        }
+        const ok = await triggerPdfDownload(item.downloadUrl, item.fileName || `${item.title}.pdf`, false);
+        if (ok) successCount++;
+        if (idx < setlist.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 650));
+        }
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> 已處理 ${setlist.length} 首`;
+        setTimeout(() => { btn.innerHTML = orig; }, 2000);
+      }
+      if (successCount === 0 && setlist.length > 1) {
+        alert('若瀏覽器封鎖了連續下載，請允許此網站「下載多個檔案」或「彈出視窗」後再試一次。');
+      }
     }
 
     function scrollWorkspaceTop() {
